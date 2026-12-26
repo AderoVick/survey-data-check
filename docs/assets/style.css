@@ -70,6 +70,12 @@ code { font: .92em var(--mono); background: var(--light); padding: .1em .35em; b
 .top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--rule); }
 .top-row { display: flex; align-items: center; justify-content: space-between; min-height: 68px; gap: 20px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.2rem; color: var(--ink); text-decoration: none; letter-spacing: -0.02em; }
+/* Evenfield Analytics logo: ink follows the text colour; brand orange; faint points of the field */
+.brand .ef-logo { height: 30px; width: auto; display: block; }
+.ef-o { fill: #f65020; }
+.ef-f { fill: #d3d2cc; }
+@media (prefers-color-scheme: dark) { .ef-o { fill: #ff8057; } .ef-f { fill: #2f4642; } }
+@media (max-width: 560px) { .brand .ef-logo { height: 24px; } }
 .top nav { display: flex; gap: clamp(14px, 3vw, 30px); }
 .top nav a { color: var(--ink); text-decoration: none; font-size: .95rem; }
 .top nav a:hover { color: var(--orange); }
@@ -240,5 +246,5 @@ tfoot th, tfoot td { background: var(--light); font-weight: 600; border-bottom: 
   .panel, .finding, .passed-list, .fact, .tile { break-inside: avoid; box-shadow: none; }
   .table-wrap { overflow: visible; }
   a { color: inherit; }
-  .report-head::after { content: "Survey Data Check · aderovick.github.io/survey-data-check · checks run on the user's device"; display: block; margin-top: 8px; font-size: 9pt; color: #555; }
+  .report-head::after { content: "Survey Data Check by Evenfield Analytics · aderovick.github.io/survey-data-check · checks run on the user's device"; display: block; margin-top: 8px; font-size: 9pt; color: #555; }
 }

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; manifest-src 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>Survey Data Check: a free data quality report for survey exports | AderoVick</title>
+  <title>Survey Data Check: a free data quality report for survey exports | Evenfield Analytics</title>
   <meta name="description" content="Check a survey export for duplicates, missing-value codes, outliers, rushed interviews, straightlining and interviewer effects. Free, and your file never leaves your browser.">
   <link rel="canonical" href="https://aderovick.github.io/survey-data-check/">
   <meta name="author" content="Victor Odhiambo Adero">
@@ -29,6 +29,7 @@
     "isAccessibleForFree": true,
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
     "author": { "@type": "Person", "name": "Victor Odhiambo Adero", "url": "https://aderovick.github.io/portfolio/", "identifier": "https://orcid.org/0009-0004-9707-9954" },
+    "publisher": { "@type": "Organization", "name": "Evenfield Analytics", "url": "https://aderovick.github.io/", "logo": "https://aderovick.github.io/assets/brand/evenfield-logo.png" },
     "codeRepository": "https://github.com/AderoVick/survey-data-check",
     "license": "https://opensource.org/licenses/MIT"
   }
@@ -39,9 +40,8 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap top-row">
-    <a class="brand" href="https://aderovick.github.io/" aria-label="AderoVick home">
-      <svg viewBox="0 0 50 40" width="34" height="27" aria-hidden="true"><path d="M3 36 17 8l9 17 5-9 16 20" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="40" cy="7" r="4.5" fill="#df6028"/></svg>
-      AderoVick
+    <a class="brand" href="https://aderovick.github.io/" aria-label="Evenfield Analytics home">
+      <svg class="ef-logo" viewBox="0 0 405.3 60" width="203" height="30" aria-hidden="true" focusable="false"><circle cx="3.48" cy="3.48" r="3.48" fill="currentColor"/><circle cx="16.74" cy="3.48" r="3.48" fill="currentColor"/><circle cx="30" cy="3.48" r="3.48" fill="currentColor"/><circle cx="43.26" cy="3.48" r="3.48" fill="currentColor"/><circle cx="56.52" cy="3.48" r="3.48" fill="currentColor"/><circle cx="3.48" cy="16.74" r="3.48" fill="currentColor"/><circle cx="16.74" cy="16.74" r="3.48" class="ef-f"/><circle cx="30" cy="16.74" r="3.48" class="ef-f"/><circle cx="43.26" cy="16.74" r="3.48" class="ef-f"/><circle cx="56.52" cy="16.74" r="3.48" class="ef-f"/><circle cx="3.48" cy="30" r="3.48" fill="currentColor"/><circle cx="16.74" cy="30" r="3.48" fill="currentColor"/><circle cx="30" cy="30" r="3.48" class="ef-o"/><circle cx="43.26" cy="30" r="3.48" class="ef-f"/><circle cx="56.52" cy="30" r="3.48" class="ef-f"/><circle cx="3.48" cy="43.26" r="3.48" fill="currentColor"/><circle cx="16.74" cy="43.26" r="3.48" class="ef-f"/><circle cx="30" cy="43.26" r="3.48" class="ef-f"/><circle cx="43.26" cy="43.26" r="3.48" class="ef-f"/><circle cx="56.52" cy="43.26" r="3.48" class="ef-f"/><circle cx="3.48" cy="56.52" r="3.48" fill="currentColor"/><circle cx="16.74" cy="56.52" r="3.48" fill="currentColor"/><circle cx="30" cy="56.52" r="3.48" fill="currentColor"/><circle cx="43.26" cy="56.52" r="3.48" fill="currentColor"/><circle cx="56.52" cy="56.52" r="3.48" fill="currentColor"/><path transform="translate(75 0)" d="M37.2 40A16.7 16.7 0 1 0 32.91 51.17M3.8 40H37.2M48 23.8L63.6 56.2L79.2 23.8M123.4 40A16.7 16.7 0 1 0 119.11 51.17M90 40H123.4M137.4 56.2V23.8M137.4 40A16.7 16.7 0 0 1 170.8 40V56.2M192.4 56.2V15.3A11.5 11.5 0 0 1 203.9 3.8M182.8 23.8H203M217.1 56.2V23.8M264.7 40A16.7 16.7 0 1 0 260.41 51.17M231.3 40H264.7M278.9 56.2V3.8M326.5 40A16.7 16.7 0 1 0 293.1 40A16.7 16.7 0 1 0 326.5 40M326.5 56.2V3.8" fill="none" stroke="currentColor" stroke-width="7.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="292.1" cy="8.9" r="4.48" class="ef-o"/></svg>
     </a>
     <nav aria-label="Page sections">
       <a href="#checks">What it checks</a>
@@ -138,8 +138,8 @@
 
 <footer class="foot">
   <div class="wrap foot-row">
-    <p>Survey Data Check is free and open source (MIT licence). Built by <a href="https://aderovick.github.io/portfolio/">Victor Odhiambo Adero</a>, independent statistician.</p>
-    <p><a href="https://aderovick.github.io/">Main site</a> · <a href="https://aderovick.github.io/research/">Research</a> · <a href="https://github.com/AderoVick/survey-data-check">Source code</a> · <a href="tests/">Tests</a></p>
+    <p>Survey Data Check is free and open source (MIT licence), from Evenfield Analytics. Built by <a href="https://aderovick.github.io/portfolio/">Victor Odhiambo Adero</a>, independent statistician.</p>
+    <p><a href="https://aderovick.github.io/">Evenfield Analytics</a> · <a href="https://aderovick.github.io/research/">Research</a> · <a href="https://github.com/AderoVick/survey-data-check">Source code</a> · <a href="tests/">Tests</a></p>
   </div>
 </footer>
 <noscript><p class="wrap">This tool needs JavaScript to read your file. Nothing is uploaded either way.</p></noscript>
