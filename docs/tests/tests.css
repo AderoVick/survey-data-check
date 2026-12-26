@@ -1,0 +1,7 @@
+.results { padding-left: 1.4em; font: .92rem/1.5 var(--mono); }
+.results li { margin: 2px 0; }
+.results li.pass::marker { color: var(--pass); }
+.results li.fail { color: var(--fix); font-weight: 700; }
+.results .detail { display: block; font-weight: 400; color: var(--muted); white-space: pre-wrap; }
+#summary.pass { color: var(--pass); }
+#summary.fail { color: var(--fix); }

@@ -1,0 +1,17 @@
+{
+  "title": "Survey Data Check",
+  "summary": "A free data quality report for survey exports that runs entirely in the browser: duplicates, missing-value codes, outliers, rushed interviews, straightlining, GPS, weights and interviewer effects, with row numbers and a generated cleaning script.",
+  "category": "Data quality",
+  "websiteUrl": "https://aderovick.github.io/survey-data-check/",
+  "appUrl": "https://aderovick.github.io/survey-data-check/?sample",
+  "status": "Live",
+  "featured": false,
+  "topics": [
+    "Data Quality",
+    "Survey Methods",
+    "Interviewer Effects",
+    "Data Cleaning",
+    "Privacy",
+    "JavaScript"
+  ]
+}
