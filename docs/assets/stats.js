@@ -35,21 +35,17 @@ export function sampleSd(values) {
   return Math.sqrt(ss / (n - 1));
 }
 
-/** Moment coefficient of skewness g1 = m3 / m2^1.5 (scipy.stats.skew with bias=True). */
-export function skewness(values) {
-  const n = values.length;
-  if (n < 3) return 0;
-  const m = mean(values);
-  let m2 = 0;
-  let m3 = 0;
-  for (const v of values) {
-    const d = v - m;
-    m2 += d * d;
-    m3 += d * d * d;
-  }
-  m2 /= n;
-  m3 /= n;
-  return m2 > 0 ? m3 / Math.pow(m2, 1.5) : 0;
+/**
+ * Octile skewness of sorted data: ((Q7/8 - Q1/2) - (Q1/2 - Q1/8)) / (Q7/8 - Q1/8), between -1 and 1.
+ * A quantile measure of asymmetry in the spirit of Hinkley (1975, Biometrika 62:101-111). Unlike the
+ * moment skewness, the most extreme eighth of either tail cannot move it, so a few gross errors
+ * cannot make a column look long-tailed.
+ */
+export function octileSkewness(sorted) {
+  const lo = quantileSorted(sorted, 0.125);
+  const mid = quantileSorted(sorted, 0.5);
+  const hi = quantileSorted(sorted, 0.875);
+  return hi > lo ? (hi + lo - 2 * mid) / (hi - lo) : 0;
 }
 
 const LANCZOS = [

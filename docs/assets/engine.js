@@ -3,7 +3,7 @@
  * code runs in the page and in the tests. Every rule and threshold used is in
  * RULES below and is described on the page under "What it checks".
  */
-import { quantileSorted, sortedCopy, median, mean, sampleSd, skewness, fSurvival } from './stats.js';
+import { quantileSorted, sortedCopy, median, mean, sampleSd, octileSkewness, fSurvival } from './stats.js';
 
 export const MISSING_TOKENS = ['', 'na', 'n/a', 'nan', 'null', 'none', '.', '-', '#n/a'];
 const MISSING = new Set(MISSING_TOKENS);
@@ -19,6 +19,9 @@ export const RULES = {
   outlierZ: 3.5, // modified z-score cut-off (Iglewicz and Hoaglin)
   outlierMinValues: 20,
   outlierMinDistinct: 11,
+  // A positive column is checked on the log scale when its octile skewness exceeds this and the log
+  // reduces it. 0.2 is the octile skewness of a log-normal with sigma 0.35 (moment skewness 1.1).
+  logSkew: 0.2,
   shortShare: 1 / 3, // interviews shorter than a third of the median length
   longFactor: 3,
   longMinutes: 120,
@@ -741,11 +744,13 @@ export function analyze(table, options = {}) {
     if (xs.length < RULES.outlierMinValues || new Set(xs).size < RULES.outlierMinDistinct) continue;
     let scale = 'raw';
     let x = xs;
+    // Choose the scale from the middle three-quarters of the values, so the extremes being
+    // tested cannot make a column look long-tailed and hide themselves on the log scale.
     if (minOf(xs) > 0) {
-      const s1 = skewness(xs);
-      if (s1 > 1) {
+      const raw = octileSkewness(sortedCopy(xs));
+      if (raw > RULES.logSkew) {
         const logs = xs.map(Math.log);
-        if (Math.abs(skewness(logs)) < Math.abs(s1)) { scale = 'log'; x = logs; }
+        if (Math.abs(octileSkewness(sortedCopy(logs))) < raw) { scale = 'log'; x = logs; }
       }
     }
     const med = median(x);
@@ -771,7 +776,7 @@ export function analyze(table, options = {}) {
   if (outlierTable.length) {
     const total = outlierTable.reduce((s, r) => s + Number(r[1].replace(/,/g, '')), 0);
     add({ id: 'outliers', severity: 'review', title: `${plural(total, 'unusual value')} in ${plural(outlierTable.length, 'column')}`,
-      body: `Values with a modified z-score beyond ${RULES.outlierZ}, a robust rule based on the median that extreme values cannot mask. Long-tailed columns such as income are checked on the log scale.`,
+      body: `Values with a modified z-score beyond ${RULES.outlierZ}, a robust rule based on the median that extreme values cannot mask. Long-tailed columns such as income are checked on the log scale; that choice is made from the middle three-quarters of the values, so the extremes cannot influence it.`,
       table: { head: ['Column', 'Values', 'Middle half', 'Most extreme', 'Scale'], rows: outlierTable },
       rows: [...new Set(outlierRows)].sort((a, b) => a - b),
       why: 'Typing errors such as an extra zero can dominate means and regression results. Some unusual values are real: confirm before changing them.' });

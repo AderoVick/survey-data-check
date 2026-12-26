@@ -130,7 +130,8 @@ const stem = name => name.replace(/\.[^.]+$/, '') || 'survey';
 function render(report) {
   const root = $('#report');
   root.hidden = false;
-  root.replaceChildren(
+  // Sections that do not apply to this file return null; replaceChildren would print "null".
+  root.replaceChildren(...[
     renderHeader(report),
     renderRoles(report),
     renderFindings(report),
@@ -139,7 +140,7 @@ function render(report) {
     renderIcc(report),
     renderFacts(report),
     renderColumns(report),
-  );
+  ].filter(Boolean));
 }
 
 function renderHeader(report) {

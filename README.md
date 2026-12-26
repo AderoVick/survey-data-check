@@ -30,7 +30,7 @@ Each rule and threshold lives in `RULES` in [`docs/assets/engine.js`](docs/asset
 | Check | Rule |
 | --- | --- |
 | Missing-value code | A value from a list of common codes (−9, −99, 98, 999 …) seen at least twice and beyond Q1 − 3 IQR or Q3 + 3 IQR of the other values, or negative in an otherwise non-negative column |
-| Unusual value | \|0.6745 (x − median) / MAD\| > 3.5 (Iglewicz and Hoaglin), on the log scale when that reduces skewness above 1 |
+| Unusual value | \|0.6745 (x − median) / MAD\| > 3.5 (Iglewicz and Hoaglin), on the log scale when the column is positive, its octile skewness (Hinkley) is above 0.2 and the log reduces it. Octile skewness uses only the middle three-quarters of the values, so the extremes being tested cannot choose the scale |
 | Very short interview | Under a third of the median length |
 | Very long interview | Over three times the median and over 120 minutes |
 | Straightlining | Same answer to every item of a set of five or more numbered questions on one scale of at most 11 points |
@@ -50,12 +50,13 @@ Then open http://localhost:8000/ for the tool and http://localhost:8000/tests/ f
 
 ## Tests
 
-`docs/tests/` runs 71 checks in the browser against the same modules the tool uses:
+`docs/tests/` runs 73 checks in the browser against the same modules the tool uses:
 
 - parser edge cases (quotes, line breaks in fields, delimiters, byte-order marks, ragged rows) and an Excel fixture read back cell for cell;
-- the F distribution, quantiles and skewness against scipy and numpy;
+- the F distribution, quantiles and octile skewness against scipy and numpy;
 - every count and statistic of the engine on the synthetic survey against [`tools/crosscheck.py`](tools/crosscheck.py), an independent pandas implementation of the same rules;
-- recovery of every problem planted in the sample by [`tools/make_sample.py`](tools/make_sample.py).
+- recovery of every problem planted in the sample by [`tools/make_sample.py`](tools/make_sample.py);
+- a regression test: values typed with an extra digit in a flat column are all found, with no false alarms, rather than pulling the column onto the log scale where they hide.
 
 To rebuild the sample, the Excel fixture and the reference values (Python 3.11+ with the packages in `requirements.txt`):
 
@@ -72,7 +73,7 @@ docs/                 the website (GitHub Pages serves this folder)
   assets/engine.js    every check, with no page code, so the tests run the same functions
   assets/parse.js     delimited-text parser
   assets/xlsx.js      reader for the first sheet of an .xlsx file
-  assets/stats.js     quantiles, skewness and the F distribution
+  assets/stats.js     quantiles, octile skewness and the F distribution
   assets/cleaning.js  the pandas cleaning script and the flagged-rows file
   assets/app.js       the page interface
   sample/             the synthetic sample survey

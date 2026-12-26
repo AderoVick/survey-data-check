@@ -2,7 +2,7 @@
 import { parseDelimited, buildTable, detectDelimiter } from '../assets/parse.js';
 import { readXlsx, isDateFormat, serialToIso } from '../assets/xlsx.js';
 import { analyze, toTime, toNumber } from '../assets/engine.js';
-import { quantileSorted, sortedCopy, skewness, fSurvival } from '../assets/stats.js';
+import { quantileSorted, sortedCopy, octileSkewness, fSurvival } from '../assets/stats.js';
 import { pythonScript, flaggedCsv } from '../assets/cleaning.js';
 import { SAMPLE_CSV } from '../assets/sample-data.js';
 import { REFERENCE } from './reference.js';
@@ -40,10 +40,10 @@ function parserTests() {
 }
 
 function statsTests() {
-  const ref = REFERENCE.skewness;
+  const ref = REFERENCE.quantiles;
   const sorted = sortedCopy(ref.values);
   check('Stats: type 7 quantiles match numpy', close(quantileSorted(sorted, 0.25), ref.q25) && close(quantileSorted(sorted, 0.9), ref.q90));
-  check('Stats: skewness matches scipy', close(skewness(ref.values), ref.g1));
+  check('Stats: octile skewness matches numpy', close(octileSkewness(sorted), ref.octile));
   for (const [f, d1, d2, p] of REFERENCE.fSurvival) {
     const got = fSurvival(f, d1, d2);
     check(`Stats: F upper tail (${f}; ${d1}, ${d2}) matches scipy`, close(got, p, 1e-8) || Math.abs(got - p) < 1e-14, `got ${got}, scipy ${p}`);
@@ -107,6 +107,33 @@ function engineTests() {
   return { table, report };
 }
 
+// Regression: the scale is chosen from the middle of the data, so gross errors cannot make a flat
+// column look long-tailed and then hide on the log scale. The earlier rule (moment skewness above 1)
+// moved this column to the log scale and found 4 of the 15.
+function scaleData() {
+  let seed = 20261226;
+  const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const rows = [['travel_minutes', 'income']];
+  const planted = [];
+  for (let i = 0; i < 600; i++) {
+    let travel = 5 + Math.floor(rand() * 50); // 5 to 54 minutes, flat
+    if (i % 40 === 39) { travel = 190 + Math.floor(rand() * 80); planted.push(i + 2); } // typed with an extra digit
+    const u1 = rand() || 1e-12;
+    const u2 = rand();
+    const income = Math.round(Math.exp(9 + 0.6 * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2)));
+    rows.push([String(travel), String(income)]);
+  }
+  return { rows, planted };
+}
+
+function scaleTests() {
+  const { rows, planted } = scaleData();
+  const m = analyze(buildTable(rows, { format: 'CSV', delimiter: ',' }), { now: Date.UTC(2026, 11, 26) }).metrics.outliers;
+  check(`Scale: ${planted.length} inflated values in a flat column are checked as recorded and all found, with no false alarms`,
+    m.travel_minutes?.scale === 'raw' && same(m.travel_minutes.rows, planted), JSON.stringify(m.travel_minutes));
+  check('Scale: a log-normal income column is still checked on the log scale', m.income?.scale === 'log', JSON.stringify(m.income));
+}
+
 function plantedTests({ table, report }) {
   const idCol = table.names.indexOf('submission_id');
   const idAt = row => table.cols[idCol][row - 2];
@@ -157,6 +184,7 @@ async function main() {
     statsTests();
     await xlsxTests();
     const ctx = engineTests();
+    scaleTests();
     plantedTests(ctx);
     outputTests(ctx);
   } catch (error) {

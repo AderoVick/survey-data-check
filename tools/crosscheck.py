@@ -31,6 +31,12 @@ ROLES = {"id": "submission_id", "enumerator": "enumerator", "start": "start_time
          "weight": "weight", "lat": "latitude", "lon": "longitude"}
 
 
+def octile_skewness(values) -> float:
+    """((Q7/8 - Q1/2) - (Q1/2 - Q1/8)) / (Q7/8 - Q1/8) with numpy's default (linear) quantiles."""
+    lo, mid, hi = np.quantile(np.asarray(values, dtype=float), [0.125, 0.5, 0.875])
+    return float((hi + lo - 2 * mid) / (hi - lo)) if hi > lo else 0.0
+
+
 def column_type(present: pd.Series, numbers: pd.Series) -> str:
     if present.empty:
         return "empty"
@@ -230,8 +236,8 @@ def main() -> None:
         x = values.to_numpy(dtype=float)
         scale = "raw"
         if x.min() > 0:
-            s1 = stats.skew(x, bias=True)
-            if s1 > 1 and abs(stats.skew(np.log(x), bias=True)) < abs(s1):
+            raw = octile_skewness(x)
+            if raw > 0.2 and abs(octile_skewness(np.log(x))) < raw:
                 scale, x = "log", np.log(x)
         med_x = np.median(x)
         dev = np.abs(x - med_x)
@@ -259,8 +265,8 @@ def main() -> None:
     grid = [(0.5, 1, 1), (1.0, 3, 10), (2.5, 5, 30), (3.2, 11, 595), (0.1, 20, 200), (25.0, 11, 595), (150.0, 11, 595)]
     ref["fSurvival"] = [[f, d1, d2, float(stats.f.sf(f, d1, d2))] for f, d1, d2 in grid]
     vector = [1.0, 2.0, 3.0, 10.0, 25.0, 4.5, 7.25]
-    ref["skewness"] = {"values": vector, "g1": float(stats.skew(vector, bias=True)),
-                       "q25": float(np.percentile(vector, 25)), "q90": float(np.percentile(vector, 90))}
+    ref["quantiles"] = {"values": vector, "octile": octile_skewness(vector),
+                        "q25": float(np.percentile(vector, 25)), "q90": float(np.percentile(vector, 90))}
 
     text = json.dumps(ref, indent=1, allow_nan=False, default=float)
     OUT.write_text(
