@@ -205,6 +205,7 @@ tfoot th, tfoot td { background: var(--light); font-weight: 600; border-bottom: 
 
 .audit { background: var(--ink); color: var(--paper); }
 .audit .kicker { color: #ffb08f; }
+.audit p a { color: inherit; }
 .audit h2 { color: var(--paper); max-width: 16ch; }
 .audit p { color: color-mix(in srgb, var(--paper) 86%, transparent); max-width: 52ch; }
 .audit-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 6vw, 80px); align-items: start; }
@@ -213,7 +214,7 @@ tfoot th, tfoot td { background: var(--light); font-weight: 600; border-bottom: 
 .deliverables li { border-top: 1px solid color-mix(in srgb, var(--paper) 22%, transparent); padding-top: 12px; color: color-mix(in srgb, var(--paper) 86%, transparent); }
 .deliverables strong { color: var(--paper); }
 @media (prefers-color-scheme: dark) {
-  .audit { background: #08120f; }
+  .audit { background: #08120f; --paper: #eef4f0; }
   .audit .btn.light { background: var(--ink); color: #08120f; border-color: var(--ink); }
 }
 
