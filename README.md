@@ -81,7 +81,7 @@ A known-truth simulation ran this tool's own engine on 57,000 synthetic surveys,
 | Surveys with an honest interviewer flagged, varied teams (worst cell) | 69% | 46% |
 | Questions with no interviewer effect flagged when regions hold 10% of the variance (team of 12, 40 each) | 59.7% | 0.1% |
 
-* **The published length check could not see partial fabrication.** It compared each interviewer's median length with the team's, and an interviewer's median stays above half the team's until more than half of their interviews are short. It flagged at most 1.8% of falsifiers who made up less than half.
+* **The old length check rarely caught partial fabrication.** It could flag an interviewer only if at least half their interviews lasted less than half the team's median time. It flagged at most 1.8% of those who made up fewer than half their interviews.
 * **Fixed cut-offs flagged honest interviewers by chance in large teams.** With 24 interviewers, someone often crossed the published straightlining cut-off by luck. The revised rule's binomial test, corrected for the size of the team, removed most of these flags.
 * **Regional differences looked like interviewer effects.** With a tenth of the variance between regions, the published check flagged 59.7% of questions that had no interviewer effect at all. Comparing interviewers within areas brought this down to 0.1%.
 * **The trade-off.** In teams where honest interviewers really differ, the revised rule flags more of them than the published rule in small teams and at large workloads (20% of surveys against 14% at 80 interviews each, averaged over team sizes), mostly for quick interviews. A flag is a reason for a back-check, not a finding.

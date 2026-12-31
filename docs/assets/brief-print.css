@@ -6,3 +6,4 @@ header.paper { padding: 0 0 .6rem; }
 .paper-figure img { max-height: 62mm; }
 ol.recs > li { margin-bottom: .25rem; }
 .tiles { margin: .8rem 0 .6rem; }
+.tile strong { font-size: 15pt; }

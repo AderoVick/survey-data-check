@@ -262,10 +262,14 @@ def checks(v: dict, sa: pd.DataFrame, sb: pd.DataFrame, t: pd.DataFrame) -> None
             and len(six) == 4 and (six.b < 0).all()):
         raise SystemExit("the published estimate's largest gaps are no longer underestimates with six interviewers; revise 5.4")
     tun = t.set_index("variant")
-    if not (f(tun.loc["0", "false_alarm_varied"]) > f(tun.loc["published", "false_alarm_varied"])
-            and (tun.loc["2", ["false_alarm_equal", "false_alarm_varied", "caught_quarter"]].astype(float).values
-                 == tun.loc["3", ["false_alarm_equal", "false_alarm_varied", "caught_quarter"]].astype(float).values).all()
-            and f(tun.loc["4", "caught_quarter"]) < f(tun.loc["2", "caught_quarter"])):
+    limits = ["false_alarm_equal", "false_alarm_varied"]
+    measures = limits + ["caught_tenth", "caught_quarter", "caught_half"]
+    scores = tun[measures].astype(float)
+    # Section 4.4 discusses both ratios at each margin, and the tie is on Table 3 measures.
+    if not ((scores.loc[["0", "1"], "false_alarm_varied"] > scores.loc["published", "false_alarm_varied"]).all()
+            and scores.loc[["2", "3", "4", "5"], limits].le(scores.loc["published", limits]).all().all()
+            and scores.loc["2"].equals(scores.loc["3"])
+            and (scores.loc[["4", "5"], "caught_quarter"] < scores.loc["2", "caught_quarter"]).all()):
         raise SystemExit("the tuning results no longer match 4.4; revise the text")
 
 
@@ -279,7 +283,7 @@ README_RESULTS = """A known-truth simulation ran this tool's own engine on {{sur
 | Surveys with an honest interviewer flagged, varied teams (worst cell) | {{fa_old_varied_survey_max}}% | {{fa_new_varied_survey_max}}% |
 | Questions with no interviewer effect flagged when regions hold 10% of the variance (team of {{head_k}}, {{head_m}} each) | {{null_old_10_head}}% | {{null_new_10_head}}% |
 
-* **The published length check could not see partial fabrication.** It compared each interviewer's median length with the team's, and an interviewer's median stays above half the team's until more than half of their interviews are short. It flagged at most {{old_fast_under_half_max}}% of falsifiers who made up less than half.
+* **The old length check rarely caught partial fabrication.** It could flag an interviewer only if at least half their interviews lasted less than half the team's median time. It flagged at most {{old_fast_under_half_max}}% of those who made up fewer than half their interviews.
 * **Fixed cut-offs flagged honest interviewers by chance in large teams.** With 24 interviewers, someone often crossed the published straightlining cut-off by luck. The revised rule's binomial test, corrected for the size of the team, removed most of these flags.
 * **Regional differences looked like interviewer effects.** With a tenth of the variance between regions, the published check flagged {{null_old_10_head}}% of questions that had no interviewer effect at all. Comparing interviewers within areas brought this down to {{null_new_10_head}}%.
 * **The trade-off.** In teams where honest interviewers really differ, the revised rule flags more of them than the published rule in small teams and at large workloads ({{fa_new_varied_m80}}% of surveys against {{fa_old_varied_m80}}% at 80 interviews each, averaged over team sizes), mostly for quick interviews. A flag is a reason for a back-check, not a finding.
