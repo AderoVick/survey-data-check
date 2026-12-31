@@ -134,9 +134,9 @@ footer a { color: var(--ink); }
   .table-scroll[aria-label^="Table 1,"] td:nth-child(2) { width: auto; }
   .table-scroll[aria-label^="Table 2,"] td:nth-child(1) { width: 26%; }
   .table-scroll[aria-label^="Table 2,"] td:nth-child(2) { width: auto; }
-  /* the long result tables may break between rows; the header repeats on the next page */
-  .table-scroll[aria-label^="Table 3,"] table, .table-scroll[aria-label^="Table 4,"] table,
-  .table-scroll[aria-label^="Table 5,"] table { break-inside: auto; }
+  /* Tables 3 and 4 may break between rows; the header repeats on the next page.
+     Table 5 stays whole, so its last row is not left alone on a page. */
+  .table-scroll[aria-label^="Table 3,"] table, .table-scroll[aria-label^="Table 4,"] table { break-inside: auto; }
   thead { display: table-header-group; }
   tr { break-inside: avoid; }
   .table-scroll { overflow: visible; }

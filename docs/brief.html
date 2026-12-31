@@ -36,10 +36,10 @@
 
   <section class="wrap">
     <h2>The question</h2>
-    <p>While a face-to-face survey is in the field, a supervisor can still back-check an interviewer who rushes or makes up interviews. <a href="./">Survey Data Check</a>, a free tool that checks survey exports in the browser, helps them decide whom to check. It compares each interviewer with the team, and it estimates how much of each question's variation lies between interviewers. Its rules were fixed by judgment, and nobody knew how often they missed a falsifier or flagged an honest interviewer. Real data cannot tell, because nobody knows for certain who made up what.</p>
+    <p>While a face-to-face survey is in the field, a supervisor can still back-check an interviewer who rushes or makes up interviews. <a href="./">Survey Data Check</a>, a free tool that checks survey exports in the browser, helps them decide whom to check. It compares each interviewer with the team and estimates how much of each question's variation lies between interviewers. Its rules were set by judgment, and nobody knew how often they missed a falsifier or flagged an honest interviewer. Real data cannot answer that, because nobody knows for certain who made up what.</p>
 
     <h2>What was tested</h2>
-    <p>57,000 simulated surveys, run through the tool's own code. Teams had 6, 12 or 24 interviewers with 10, 20, 40 or 80 interviews each. In some surveys one interviewer made up 10, 25, 50 or 100% of their interviews: short, often straightlined and often recorded at one of two places. Some teams had <strong>equal</strong> interviewers; in <strong>varied</strong> teams, honest interviewers had their own pace and habits. Other surveys gave each question a known interviewer effect, with or without real differences between regions. A revised rule was tuned on 18,000 further surveys and judged on new ones.</p>
+    <p>The study ran 57,000 simulated surveys through the tool's own code, with teams of 6, 12 or 24 interviewers doing 10, 20, 40 or 80 interviews each. In some surveys one interviewer made up 10, 25, 50 or 100% of their interviews, which were short, often straightlined and often recorded at one of two places. Some teams had <strong>equal</strong> interviewers, while in <strong>varied</strong> teams each honest interviewer had their own pace and habits. Other surveys gave each question a known interviewer effect, with or without real differences between regions. A revised rule was tuned on 18,000 further surveys and then judged on new ones.</p>
 
     <div class="tiles">
       <div class="tile"><strong>29% → 96%</strong><span>of surveys in which an interviewer who made up a quarter of 40 interviews was flagged (varied team of 12)</span></div>
@@ -47,13 +47,13 @@
       <div class="tile"><strong>59.7% → 0.1%</strong><span>of questions with no interviewer effect flagged when regions held a tenth of the variance</span></div>
     </div>
 
-    <h2>What we found</h2>
+    <h2>What the study found</h2>
     <ol class="recs">
-      <li><strong>The old length check could not see partial fabrication.</strong> It compared each interviewer's median length with the team's. An interviewer's median does not fall below half the team's until more than half of their interviews are short, so it flagged at most 1.8% of falsifiers who made up less than half.</li>
-      <li><strong>Counting quick interviews works better.</strong> The revised rule counts each interviewer's interviews under half the usual length and compares the share with the rest of the team. It caught a quarter-time falsifier in 36% to 100% of surveys, against 8% to 47% before. A falsifier who made up a tenth of their interviews was still usually missed.</li>
+      <li><strong>The old length check could not see partial fabrication.</strong> It compared each interviewer's median length with the team's, and an interviewer's median does not fall below half the team's until more than half of their interviews are short. As a result it flagged at most 1.8% of falsifiers who made up less than half.</li>
+      <li><strong>Counting quick interviews works better.</strong> The revised rule counts each interviewer's interviews under half the usual length and compares the share with the rest of the team. It caught a quarter-time falsifier in 36% to 100% of surveys, against 8% to 47% before, though a falsifier who made up only a tenth of their interviews was still usually missed.</li>
       <li><strong>Fixed cut-offs flag someone in a large team by chance.</strong> With 24 similar interviewers, the old straightlining cut-off flagged an honest one in up to 58% of surveys. A binomial test sized to the team cut this to at most 8%.</li>
       <li><strong>There is a trade-off.</strong> Where honest interviewers really differ, the revised rule flags the fast ones more often than the old rule in small teams and at large workloads: at 80 interviews each, 20% of surveys against 14%, averaged over team sizes.</li>
-      <li><strong>Regions can pass for interviewers.</strong> When interviewers work in different regions, regional differences look like interviewer effects. Comparing interviewers only within areas removed nearly all of these false findings.</li>
+      <li><strong>Regions can pass for interviewers.</strong> When interviewers work in different regions, regional differences can look like interviewer effects. Comparing interviewers only with others in the same area removed nearly all of these false findings.</li>
     </ol>
 
     <figure class="paper-figure">
@@ -69,7 +69,7 @@
     </ul>
 
     <h2>Caveats</h2>
-    <p>All data are synthetic. The falsifier was fairly blatant; one who takes care over length and answers would evade all four indicators, and only back-checks can find them. The differences between honest interviewers in a varied team were set by judgment. The tool now uses the revised rules.</p>
+    <p>All data are synthetic. The simulated falsifier was fairly blatant; one who takes care over length and answers would evade all four indicators, and only back-checks can find them. The differences between honest interviewers in a varied team were set by judgment. The tool now uses the revised rules.</p>
 
     <div class="cta">
       <p><strong>Running a survey?</strong> <a href="./">Check your export free in your browser</a>, <a href="https://github.com/AderoVick/survey-data-check">get the code</a> or <a href="https://aderovick.github.io/contact/?service=Data%20quality%20audit">ask for a data quality audit</a>.</p>
