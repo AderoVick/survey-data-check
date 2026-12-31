@@ -248,24 +248,25 @@ function renderInterviewers(report) {
   const hasDuration = Number.isFinite(iv.overall.medianMinutes);
   const hasSl = Number.isFinite(iv.overall.straightRate);
   const hasGps = Number.isFinite(iv.overall.sharedGpsRate);
-  const head = ['Interviewer', 'Interviews', hasDuration && 'Median length (min)', hasSl && 'Straightlining', 'Answers missing', hasGps && 'Shared GPS points', 'Stands out for'].filter(Boolean);
-  const words = { fast: 'Short interviews', straightlining: 'Straightlining', missing: 'Skipped questions', gps: 'Repeated GPS' };
+  const head = ['Interviewer', 'Interviews', hasDuration && 'Median length (min)', hasDuration && 'Quick interviews', hasSl && 'Straightlining', 'Answers missing', hasGps && 'Shared GPS points', 'Stands out for'].filter(Boolean);
+  const words = { fast: 'Quick interviews', straightlining: 'Straightlining', missing: 'Skipped questions', gps: 'Repeated GPS' };
   const cell = (text, flagged) => h('td', { class: flagged ? 'flagged' : null }, text);
   const rows = iv.rows.map(r => h('tr', { class: r.flags.length ? 'row-flagged' : null },
     h('th', { scope: 'row' }, r.name),
     h('td', {}, int.format(r.n)),
     hasDuration ? h('td', { class: r.flags.includes('fast') ? 'flagged' : null }, h('span', { class: 'bar-cell' }, bar(r.medianMinutes, maxMinutes, r.flags.includes('fast')), formatNumber(r.medianMinutes, 1))) : null,
+    hasDuration ? cell(formatPercent(r.quickRate, 0), r.flags.includes('fast')) : null,
     hasSl ? cell(formatPercent(r.straightRate, 0), r.flags.includes('straightlining')) : null,
     cell(formatPercent(r.missingRate, 1), r.flags.includes('missing')),
     hasGps ? cell(formatPercent(r.sharedGpsRate, 0), r.flags.includes('gps')) : null,
     h('td', {}, r.flags.length ? r.flags.map(f => words[f]).join(', ') : '—')));
   const o = iv.overall;
   const foot = h('tr', { class: 'overall' }, h('th', { scope: 'row' }, 'All interviews'), h('td', {}, int.format(o.n)),
-    hasDuration ? h('td', {}, formatNumber(o.medianMinutes, 1)) : null, hasSl ? h('td', {}, formatPercent(o.straightRate, 0)) : null,
+    hasDuration ? h('td', {}, formatNumber(o.medianMinutes, 1)) : null, hasDuration ? h('td', {}, formatPercent(o.quickRate, 0)) : null, hasSl ? h('td', {}, formatPercent(o.straightRate, 0)) : null,
     h('td', {}, formatPercent(o.missingRate, 1)), hasGps ? h('td', {}, formatPercent(o.sharedGpsRate, 0)) : null, h('td', {}, ''));
   return h('section', { class: 'panel', 'aria-labelledby': 'ivTitle' },
     h('h3', { id: 'ivTitle' }, `Interviewers (${iv.column})`),
-    h('p', { class: 'muted' }, `An interviewer stands out when their median interview is under half the team median, their straightlining rate is over ${RULES.straightlineFactor} times the team rate and ${RULES.straightlineMargin * 100} percentage points above it, their share of missing answers is ${RULES.missingMargin * 100} percentage points above the team and twice as high, or over ${formatPercent(RULES.gpsShare, 0)} of their GPS points repeat exactly.`),
+    h('p', { class: 'muted' }, `Each interviewer is compared with the rest of the team on four rates: quick interviews (under ${formatPercent(RULES.quickInterview, 0)} of the median length), straightlining, missing answers and GPS points shared with ${RULES.gpsCluster - 1} or more other interviews. A rate stands out when at least ${RULES.interviewerMinCount} cases lie behind it, it is ${RULES.interviewerMargin * 100} percentage points above the rest of the team and ${RULES.interviewerRatio === 2 ? 'twice' : `${RULES.interviewerRatio} times`} as high, and chance alone would produce a gap that large for any interviewer of this team less than ${formatPercent(RULES.interviewerAlpha, 0)} of the time (one-sided binomial test, Bonferroni-adjusted).`),
     h('div', { class: 'table-wrap' }, h('table', { class: 'iv' },
       h('caption', { class: 'sr-only' }, 'Interviewer comparison'),
       h('thead', {}, h('tr', {}, head.map(c => h('th', { scope: 'col' }, c)))),
@@ -278,7 +279,14 @@ function renderIcc(report) {
   return h('section', { class: 'panel', 'aria-labelledby': 'iccTitle' },
     h('h3', { id: 'iccTitle' }, 'Interviewer effects by question'),
     h('p', { class: 'muted' }, 'The intraclass correlation (ICC) is the share of the variation in a question that lies between interviewers. The design effect 1 + (m − 1) × ICC, with m the average number of interviews per interviewer, says how much it inflates variances. Effective n is the sample size that would give the same precision without the interviewer effect. Values come from a one-way analysis of variance; p is from its F test.'),
-    renderTable({ head: ['Question', 'ICC', 'Design effect', 'Effective n', 'p-value'], rows: top.map(r => [r.column, formatFixed(r.rho, 3), formatFixed(r.deff, 2),int.format(Math.round(r.neff)), r.p < 0.001 ? '< 0.001' : r.p.toFixed(3)]) }, 'Interviewer effects'),
+    h('p', { class: 'muted' }, {
+      area: `Interviewers are compared only with others who worked in the same ${report.names[report.roles.area]} (a nested analysis of variance), so real differences between areas are not counted. The design effect is the interviewers' part only; clustering by area adds to it, and belongs in the analysis's cluster variable. The last column gives the ICC without that adjustment.`,
+      single: `Each interviewer worked in a different ${report.names[report.roles.area]}, so interviewer effects cannot be separated from differences between areas.`,
+      none: 'No area column is selected. If interviewers worked in different areas, part of each ICC is real difference between areas: choose the area column under Detected columns to compare interviewers only within areas.',
+    }[report.iccScope]),
+    renderTable(report.iccScope === 'area'
+      ? { head: ['Question', 'ICC within areas', 'Design effect', 'Effective n', 'p-value', 'ICC ignoring areas'], rows: top.map(r => [r.column, formatFixed(r.shown.rho, 3), formatFixed(r.shown.deff, 2), int.format(Math.round(r.shown.neff)), r.shown.p < 0.001 ? '< 0.001' : r.shown.p.toFixed(3), formatFixed(r.rho, 3)]) }
+      : { head: ['Question', 'ICC', 'Design effect', 'Effective n', 'p-value'], rows: top.map(r => [r.column, formatFixed(r.shown.rho, 3), formatFixed(r.shown.deff, 2), int.format(Math.round(r.shown.neff)), r.shown.p < 0.001 ? '< 0.001' : r.shown.p.toFixed(3)]) }, 'Interviewer effects'),
     report.icc.length > top.length ? h('p', { class: 'muted small' }, `Showing the ${top.length} highest of ${report.icc.length} numeric questions.`) : null);
 }
 

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Simulation harness</title>
+</head>
+<body>
+<p id="status">Running…</p>
+<script type="module">
+// Runs a slice of the simulation study and posts the records to the local
+// server started by experiments/run_study.py. Not part of the published site.
+import { runA, runB, CELLS_A, CELLS_B } from './sim/study.js';
+
+const q = new URLSearchParams(location.search);
+const study = q.get('study');
+const reps = Number(q.get('reps'));
+const offset = Number(q.get('offset') || 0); // the tuning run uses surveys the main run never sees
+const cells = study === 'A' ? CELLS_A : CELLS_B;
+const run = study === 'A' ? runA : runB;
+const post = (path, body) => fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+try {
+  for (let c = 0; c < cells.length; c++) {
+    const records = [];
+    const t0 = performance.now();
+    for (let rep = 0; rep < reps; rep++) {
+      const out = run(c, rep, offset);
+      if (Array.isArray(out)) records.push(...out); else records.push(out);
+    }
+    await post('/__chunk', { study, cell: c, ms: performance.now() - t0, records });
+    document.getElementById('status').textContent = `cell ${c + 1} of ${cells.length}`;
+  }
+  await post('/__done', { ok: true });
+} catch (error) {
+  await post('/__done', { ok: false, error: String(error && error.stack || error) });
+}
+</script>
+</body>
+</html>

@@ -112,3 +112,12 @@ export function fSurvival(f, d1, d2) {
   if (!Number.isFinite(f)) return 0;
   return betaInc(d2 / 2, d1 / 2, d2 / (d2 + d1 * f));
 }
+
+/** Upper tail P(X >= x) of the binomial distribution with n trials and success probability p. */
+export function binomialTail(x, n, p) {
+  if (x <= 0) return 1;
+  if (x > n) return 0;
+  if (p <= 0) return 0;
+  if (p >= 1) return 1;
+  return betaInc(x, n - x + 1, p);
+}

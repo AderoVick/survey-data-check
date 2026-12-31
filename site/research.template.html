@@ -1,0 +1,12 @@
+  <section id="research" class="wrap section research" aria-labelledby="researchTitle">
+    <p class="kicker">Research · Working paper</p>
+    <h2 id="researchTitle">Do the interviewer checks flag the right people?</h2>
+    <p class="section-lede">The working paper <a href="paper.html"><em>{{paper_title}}</em></a> ran this tool's own engine on {{surveys_total}} simulated surveys whose truth was known: which interviewer made up interviews, and how much of each answer came from interviewers rather than areas. It led to the interviewer rules described above.</p>
+    <div class="check-grid">
+      <article class="check"><h3>{{caught_old_25_head}}% → {{caught_new_25_head}}% caught</h3><p>An interviewer who made up a quarter of their {{head_m}} interviews, in a varied team of {{head_k}}, was flagged in {{caught_old_25_head}}% of surveys by the first rules and {{caught_new_25_head}}% by the revised ones. The first rules compared median lengths, which stay above the cut-off until more than half the interviews are fake.</p></article>
+      <article class="check"><h3>Up to {{fa_old_equal_survey_max}}% → {{fa_new_equal_survey_max}}% false alarms</h3><p>In large teams of similar interviewers, fixed cut-offs flagged an honest interviewer by chance in up to {{fa_old_equal_survey_max}}% of surveys. A test sized to the team cut this to at most {{fa_new_equal_survey_max}}%. Where honest interviewers really differ, the revised rule flags more of them in small teams and at large workloads.</p></article>
+      <article class="check"><h3>{{null_old_10_head}}% → {{null_new_10_head}}% spurious effects</h3><p>When regions held a tenth of the variance, {{null_old_10_head}}% of questions with no interviewer effect were flagged as having one. Comparing interviewers only within areas brought this to {{null_new_10_head}}%.</p></article>
+    </div>
+    <p class="research-links"><a class="btn" href="paper.html">Read the paper</a><a href="paper.pdf">PDF</a><a href="brief.html">Two-page brief</a><a href="CITATION.bib" download>Cite (BibTeX)</a><a href="{{repo_url}}#reproduce-the-study">Code and data</a></p>
+    <p class="muted small">All data in the study are synthetic. A flag is a reason for a back-check, not a finding. Working paper, {{date_text}}{{doi_text}}.</p>
+  </section>

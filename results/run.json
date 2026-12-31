@@ -1,0 +1,19 @@
+{
+ "browser": "msedge.exe",
+ "python": "3.15.3",
+ "offset": 1000,
+ "studies": {
+  "A": {
+   "reps": 400,
+   "records": 48000,
+   "seconds": 831.1,
+   "cells": 120
+  },
+  "B": {
+   "reps": 250,
+   "records": 180000,
+   "seconds": 417.4,
+   "cells": 36
+  }
+ }
+}

@@ -3,7 +3,7 @@
  * code runs in the page and in the tests. Every rule and threshold used is in
  * RULES below and is described on the page under "What it checks".
  */
-import { quantileSorted, sortedCopy, median, mean, sampleSd, octileSkewness, fSurvival } from './stats.js';
+import { quantileSorted, sortedCopy, median, mean, sampleSd, octileSkewness, fSurvival, binomialTail } from './stats.js';
 
 export const MISSING_TOKENS = ['', 'na', 'n/a', 'nan', 'null', 'none', '.', '-', '#n/a'];
 const MISSING = new Set(MISSING_TOKENS);
@@ -27,12 +27,18 @@ export const RULES = {
   longMinutes: 120,
   batteryItems: 5,
   batteryLevels: 11,
-  fastInterviewer: 0.5, // interviewer median length below half the overall median
-  straightlineFactor: 3,
-  straightlineMargin: 0.1,
-  missingMargin: 0.1,
+  // Interviewer table. Each interviewer is compared with the rest of the team on four rates: interviews
+  // under half the team's median length, straightlining, missing answers and shared GPS points. A rate
+  // stands out when at least interviewerMinCount cases lie behind it, it is interviewerMargin above the
+  // rest of the team and interviewerRatio times as high, and a one-sided binomial test against the rest
+  // of the team gives p below interviewerAlpha divided by the number of interviewers (Bonferroni). The
+  // margin was chosen on a separate tuning run of the simulation study in experiments/ (tune.py).
+  quickInterview: 0.5, // an interview is quick when it is under half the team's median length
+  interviewerMinCount: 3,
+  interviewerMargin: 0.15,
+  interviewerRatio: 2,
+  interviewerAlpha: 0.05,
   gpsCluster: 3,
-  gpsShare: 0.2,
   iccFlag: 0.05,
   iccP: 0.01,
   highMissing: 0.2,
@@ -41,10 +47,11 @@ export const RULES = {
   interviewerMinLoad: 5,
 };
 
-export const ROLE_KEYS = ['id', 'enumerator', 'start', 'end', 'duration', 'weight', 'lat', 'lon'];
+export const ROLE_KEYS = ['id', 'enumerator', 'area', 'start', 'end', 'duration', 'weight', 'lat', 'lon'];
 export const ROLE_LABELS = {
   id: 'Record ID',
   enumerator: 'Interviewer',
+  area: 'Area (region, district, cluster)',
   start: 'Start time',
   end: 'End time',
   duration: 'Interview length',
@@ -55,6 +62,7 @@ export const ROLE_LABELS = {
 const ROLE_PATTERNS = {
   id: /(^|_)(id|uuid|key)$|^instanceid$|^hhid$|^(record|case|respondent|household|submission)_?(no|number)$/,
   enumerator: /enumerator|interviewer|fieldworker|field_worker|surveyor|data_collector|^enum(_?(id|name|code))?$/,
+  area: /^(region|district|sub_?district|county|sub_?county|province|zone|area|cluster|village|ea|enumeration_area|psu|ward|parish|community|locality|location|site|stratum|strata|town|municipality|division)(_?(id|name|code|no|number))?$/,
   start: /^(interview_)?start(_?time|_?datetime|_date_time)?$/,
   end: /^(interview_)?end(_?time|_?datetime|_date_time)?$/,
   duration: /duration|interview_length|length_of_interview|time_taken|interview_minutes/,
@@ -135,7 +143,7 @@ export function emptyRoles() {
   return Object.fromEntries(ROLE_KEYS.map(k => [k, null]));
 }
 
-/** Guess which columns hold the ID, interviewer, times, weight and GPS from their names and contents. */
+/** Guess which columns hold the ID, interviewer, area, times, weight and GPS from their names and contents. */
 export function detectRoles(profiles) {
   const roles = emptyRoles();
   const used = new Set();
@@ -150,6 +158,7 @@ export function detectRoles(profiles) {
   };
   assign('id', p => p.type !== 'empty' && p.distinct >= RULES.idUnique * p.present);
   assign('enumerator', p => p.type !== 'empty' && p.type !== 'datetime' && p.distinct >= 2 && p.present / p.distinct >= RULES.interviewerMinLoad);
+  assign('area', p => (p.type === 'categorical' || p.type === 'numeric' || p.type === 'text') && p.distinct >= 2 && p.present / p.distinct >= 2);
   assign('start', p => p.type === 'datetime');
   assign('end', p => p.type === 'datetime');
   assign('duration', p => p.type === 'numeric');
@@ -237,6 +246,52 @@ export function interviewerIcc(groups) {
 }
 
 /**
+ * Interviewer intraclass correlation within areas: interviewers are compared only with others who
+ * worked in the same area (nested one-way analysis of variance), so real differences between areas
+ * are not counted as interviewer effects. areas is an array of areas, each an array of interviewer
+ * groups of values. Returns null when no area has two interviewers.
+ */
+export function areaIcc(areas) {
+  let N = 0;
+  let cells = 0;
+  let used = 0;
+  let ssb = 0;
+  let ssw = 0;
+  let sumSqOverArea = 0;
+  for (const groups of areas) {
+    const live = groups.filter(ys => ys.length);
+    if (!live.length) continue;
+    used++;
+    let na = 0;
+    let sa = 0;
+    let sq = 0;
+    const means = live.map(ys => {
+      const m = mean(ys);
+      na += ys.length;
+      sa += m * ys.length;
+      sq += ys.length * ys.length;
+      for (const y of ys) ssw += (y - m) ** 2;
+      return m;
+    });
+    const ma = sa / na;
+    live.forEach((ys, g) => { ssb += ys.length * (means[g] - ma) ** 2; });
+    N += na;
+    cells += live.length;
+    sumSqOverArea += sq / na;
+  }
+  const d1 = cells - used;
+  const d2 = N - cells;
+  if (d1 < 1 || d2 < 1) return null;
+  const msb = ssb / d1;
+  const msw = ssw / d2;
+  if (!(msw > 0)) return null;
+  const n0 = (N - sumSqOverArea) / d1;
+  const rho = (msb - msw) / (msb + (n0 - 1) * msw);
+  const F = msb / msw;
+  return { rho, F, p: fSurvival(F, d1, d2), d1, d2, areas: used };
+}
+
+/**
  * Run every check on a table from buildTable(). options.roles overrides the
  * detected column roles; options.now sets "today" for the future-date check.
  */
@@ -247,7 +302,9 @@ export function analyze(table, options = {}) {
   const decimalComma = table.delimiter === ';';
   const profiles = names.map((name, j) => profileColumn(name, cols[j], decimalComma));
   const roles = options.roles ? { ...emptyRoles(), ...options.roles } : detectRoles(profiles);
-  const roleColumns = new Set(ROLE_KEYS.map(k => roles[k]).filter(j => j != null));
+  // The area column is still checked like any other answer (spelling, missing values); it only groups
+  // the interviewer effects.
+  const roleColumns = new Set(ROLE_KEYS.filter(k => k !== 'area').map(k => roles[k]).filter(j => j != null));
   const nonRole = [...Array(nCols).keys()].filter(j => !roleColumns.has(j));
   const findings = [];
   const passed = [];
@@ -654,6 +711,7 @@ export function analyze(table, options = {}) {
     for (let i = 0; i < nRows; i++) if (!profiles[je].miss[i]) present.push(i);
     const groups = groupBy(present, i => String(cols[je][i]).trim());
     const all = [...Array(nRows).keys()];
+    const quickCut = RULES.quickInterview * medianMinutes;
     const summarise = rows => {
       const d = minutes ? rows.map(i => minutes[i]).filter(x => x > 0) : [];
       let elig = 0;
@@ -668,32 +726,55 @@ export function analyze(table, options = {}) {
         gps += gpsValid[i];
         shared += clustered[i];
       }
+      const quick = d.filter(x => x < quickCut).length;
       return {
         n: rows.length,
         medianMinutes: d.length ? median(d) : NaN,
         durations: d.length,
+        quick,
+        quickRate: d.length ? quick / d.length : NaN,
         straightRate: elig ? sl / elig : NaN,
         straight: sl,
+        eligible: elig,
         missingRate: nonRole.length ? missCells / (rows.length * nonRole.length) : NaN,
+        missingCells: missCells,
+        cells: rows.length * nonRole.length,
         sharedGpsRate: gps ? shared / gps : NaN,
         sharedGps: shared,
+        gpsPoints: gps,
       };
     };
     const overall = summarise(all);
+    const people = [...groups].sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true })).map(([name, rows]) => ({ name, ...summarise(rows) }));
+    // Each check: the count behind the rate and the number it is out of.
+    const CHECKS = { fast: ['quick', 'durations'], straightlining: ['straight', 'eligible'], missing: ['missingCells', 'cells'], gps: ['sharedGps', 'gpsPoints'] };
+    const team = {};
+    for (const [check, [x, n]] of Object.entries(CHECKS)) {
+      team[check] = { x: people.reduce((a, r) => a + r[x], 0), n: people.reduce((a, r) => a + r[n], 0), k: people.filter(r => r[n] > 0).length };
+    }
     const rowsOut = [];
-    for (const [name, rows] of [...groups].sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }))) {
-      const s = summarise(rows);
+    for (const s of people) {
       const flags = [];
-      if (s.durations >= 5 && s.medianMinutes < RULES.fastInterviewer * overall.medianMinutes) flags.push('fast');
-      if (s.straight >= 3 && s.straightRate > Math.max(RULES.straightlineFactor * overall.straightRate, overall.straightRate + RULES.straightlineMargin)) flags.push('straightlining');
-      if (s.missingRate > overall.missingRate + RULES.missingMargin && s.missingRate > 2 * overall.missingRate) flags.push('missing');
-      if (s.sharedGps >= RULES.gpsCluster && s.sharedGpsRate > RULES.gpsShare) flags.push('gps');
-      rowsOut.push({ name, ...s, flags });
+      const tests = {};
+      for (const [check, [xKey, nKey]] of Object.entries(CHECKS)) {
+        const x = s[xKey];
+        const n = s[nKey];
+        const restN = team[check].n - n;
+        if (!n || !restN) continue;
+        const rate = x / n;
+        const rest = (team[check].x - x) / restN;
+        const p = binomialTail(x, n, rest);
+        const stands = x >= RULES.interviewerMinCount && rate >= rest + RULES.interviewerMargin && rate >= RULES.interviewerRatio * rest
+          && p < RULES.interviewerAlpha / team[check].k;
+        tests[check] = { x, n, rate, rest, p };
+        if (stands) flags.push(check);
+      }
+      rowsOut.push({ ...s, flags, tests });
     }
     interviewers = { column: names[je], overall, rows: rowsOut };
-    metrics.interviewers = Object.fromEntries(rowsOut.map(r => [r.name, { n: r.n, medianMinutes: r.medianMinutes, straightRate: r.straightRate, missingRate: r.missingRate, sharedGpsRate: r.sharedGpsRate, flags: r.flags }]));
+    metrics.interviewers = Object.fromEntries(rowsOut.map(r => [r.name, { n: r.n, medianMinutes: r.medianMinutes, quickRate: r.quickRate, straightRate: r.straightRate, missingRate: r.missingRate, sharedGpsRate: r.sharedGpsRate, flags: r.flags, p: Object.fromEntries(Object.entries(r.tests).map(([c, t]) => [c, t.p])) }]));
     const flaggedPeople = rowsOut.filter(r => r.flags.length);
-    const words = { fast: 'short interviews', straightlining: 'straightlining', missing: 'skipped questions', gps: 'repeated GPS points' };
+    const words = { fast: 'quick interviews', straightlining: 'straightlining', missing: 'skipped questions', gps: 'repeated GPS points' };
     if (flaggedPeople.length) {
       add({ id: 'interviewers', severity: 'review', title: `${plural(flaggedPeople.length, 'interviewer')} ${flaggedPeople.length === 1 ? 'stands' : 'stand'} out from the team`,
         body: flaggedPeople.map(r => `${r.name} (${r.n} interviews): ${r.flags.map(f => words[f]).join(', ')}`).join('. ') + '. See the interviewer table below.',
@@ -704,28 +785,58 @@ export function analyze(table, options = {}) {
   // --------------------------------------------------- interviewer effects
   const icc = [];
   metrics.icc = {};
+  let iccScope = null;
   if (roles.enumerator != null) {
     const je = roles.enumerator;
+    const ja = roles.area;
+    // Areas are matched like spelling variants: case and spacing do not split an area in two.
+    const areaKey = i => String(cols[ja][i]).trim().toLowerCase().replace(/\s+/g, ' ');
     for (const j of analysisNumeric) {
+      if (j === ja) continue;
       const groups = new Map();
+      const nested = new Map();
       const values = clean.get(j);
       for (let i = 0; i < nRows; i++) {
         if (profiles[je].miss[i] || Number.isNaN(values[i])) continue;
         const g = String(cols[je][i]).trim();
         if (!groups.has(g)) groups.set(g, []);
         groups.get(g).push(values[i]);
+        if (ja != null && !profiles[ja].miss[i]) {
+          const a = areaKey(i);
+          if (!nested.has(a)) nested.set(a, new Map());
+          const area = nested.get(a);
+          if (!area.has(g)) area.set(g, []);
+          area.get(g).push(values[i]);
+        }
       }
       const r = interviewerIcc([...groups.values()]);
       if (!r) continue;
-      icc.push({ column: names[j], ...r });
-      metrics.icc[names[j]] = { rho: r.rho, F: r.F, p: r.p, k: r.k, N: r.N };
+      let adjusted = null;
+      if (ja != null) {
+        const a = areaIcc([...nested.values()].map(area => [...area.values()]));
+        if (a) {
+          const deff = 1 + (r.workload - 1) * Math.max(0, a.rho);
+          adjusted = { ...a, deff, neff: r.N / deff };
+        }
+      }
+      const use = adjusted || r;
+      icc.push({ column: names[j], ...r, adjusted, shown: { rho: use.rho, p: use.p, deff: use.deff, neff: use.neff } });
+      metrics.icc[names[j]] = { rho: r.rho, F: r.F, p: r.p, k: r.k, N: r.N, ...(adjusted ? { adjusted: { rho: adjusted.rho, F: adjusted.F, p: adjusted.p, d1: adjusted.d1, d2: adjusted.d2 } } : {}) };
     }
-    icc.sort((a, b) => b.rho - a.rho);
-    const strong = icc.filter(r => r.rho >= RULES.iccFlag && r.p < RULES.iccP);
+    iccScope = ja == null ? 'none' : icc.some(r => r.adjusted) ? 'area' : 'single';
+    icc.sort((a, b) => b.shown.rho - a.shown.rho);
+    const strong = icc.filter(r => r.shown.rho >= RULES.iccFlag && r.shown.p < RULES.iccP);
+    const caveat = {
+      area: `Interviewers are compared only with others who worked in the same ${names[ja]}, so differences between areas are not counted. The design effect is the interviewers' part only; clustering by ${names[ja]} adds to it.`,
+      single: `Each interviewer worked in a different ${names[ja]}, so interviewer effects cannot be told apart from real differences between areas; part of this may be the areas.`,
+      none: 'If interviewers worked in different areas, part of this is real difference between areas. Choose an area column under Detected columns to compare interviewers only within areas.',
+    }[iccScope];
     if (strong.length) {
+      const top = strong[0];
+      const label = iccScope === 'area' ? 'ICC within areas' : 'ICC';
       add({ id: 'icc', severity: 'review', title: `Answers to ${plural(strong.length, 'question')} cluster by interviewer`,
-        body: `For these questions, more than ${formatPercent(RULES.iccFlag, 0)} of the variation in answers lies between interviewers (intraclass correlation), and the difference is unlikely to be chance (F test, p < ${RULES.iccP}). The largest is ${strong[0].column}: ICC ${formatFixed(strong[0].rho, 3)}, which with about ${formatNumber(strong[0].workload, 0)} interviews each shrinks the effective sample from ${fmtInt.format(strong[0].N)} to about ${fmtInt.format(Math.round(strong[0].neff))}. If interviewers worked in different areas, part of this is real difference between areas.`,
-        table: { head: ['Question', 'ICC', 'Design effect', 'Effective n', 'p-value'], rows: strong.slice(0, 10).map(r => [r.column, formatFixed(r.rho, 3), formatFixed(r.deff, 2),fmtInt.format(Math.round(r.neff)), r.p < 0.001 ? '< 0.001' : r.p.toFixed(3)]) },
+        body: `For these questions, at least ${formatPercent(RULES.iccFlag, 0)} of the variation in answers lies between interviewers (intraclass correlation)${iccScope === 'area' ? `, comparing interviewers within each ${names[ja]}` : ''}, and the difference is unlikely to be chance (F test, p < ${RULES.iccP}). The largest is ${top.column}: ${label} ${formatFixed(top.shown.rho, 3)}, which with about ${formatNumber(top.workload, 0)} interviews each shrinks the effective sample from ${fmtInt.format(top.N)} to about ${fmtInt.format(Math.round(top.shown.neff))}. ${caveat}`,
+        table: { head: ['Question', label, 'Design effect', 'Effective n', 'p-value'], rows: strong.slice(0, 10).map(r => [r.column, formatFixed(r.shown.rho, 3), formatFixed(r.shown.deff, 2), fmtInt.format(Math.round(r.shown.neff)), r.shown.p < 0.001 ? '< 0.001' : r.shown.p.toFixed(3)]) },
         why: 'Interviewer effects widen confidence intervals and can bias results if some interviewers lead respondents.' });
     } else if (icc.length) passed.push('No question shows a strong interviewer effect.');
   }
@@ -899,6 +1010,7 @@ export function analyze(table, options = {}) {
     cleaning,
     interviewers,
     icc,
+    iccScope,
     batteries: batteries.map(b => ({ label: b.label, prefix: b.prefix, items: b.cols.length, complete: b.complete, straight: b.rows.length })),
     weights,
     duration: metrics.duration || null,

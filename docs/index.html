@@ -46,6 +46,7 @@
     </a>
     <nav aria-label="Page sections">
       <a href="#checks">What it checks</a>
+      <a href="#research">Research</a>
       <a href="#audit">Expert audit</a>
       <a href="#faq">Questions</a>
     </nav>
@@ -100,13 +101,28 @@
       <article class="check"><h3>Unusual values</h3><p>A modified z-score above 3.5 (Iglewicz and Hoaglin's rule based on the median absolute deviation). Long-tailed columns such as income are checked on the log scale, judged from the middle three-quarters of the values so the extremes cannot hide themselves.</p></article>
       <article class="check"><h3>Interview length</h3><p>From start and end times or a length column: interviews that end before they start, take under a third of the median, or run more than three times the median and over two hours.</p></article>
       <article class="check"><h3>Straightlining</h3><p>For sets of five or more numbered rating questions on the same scale, respondents who gave the same answer to every item.</p></article>
-      <article class="check"><h3>Interviewers</h3><p>Each interviewer against the team: interview length, straightlining, skipped questions and GPS points that repeat exactly. Problems that cluster by interviewer can be fixed while fieldwork is running.</p></article>
-      <article class="check"><h3>Interviewer effects</h3><p>The intraclass correlation of every numeric question by interviewer, its design effect and effective sample size, with an F test. Flagged at 0.05 or more with p &lt; 0.01.</p></article>
+      <article class="check"><h3>Interviewers</h3><p>Each interviewer against the rest of the team: quick interviews (under half the median length), straightlining, skipped questions and GPS points that repeat exactly. A rate stands out when it is at least 15 points above the rest of the team and twice as high, and a binomial test, adjusted for the size of the team, says chance is an unlikely explanation. Problems that cluster by interviewer can be fixed while fieldwork is running.</p></article>
+      <article class="check"><h3>Interviewer effects</h3><p>The intraclass correlation of every numeric question by interviewer, its design effect and effective sample size, with an F test. When the file has an area column, such as region or cluster, interviewers are compared only within areas. Flagged at 0.05 or more with p &lt; 0.01.</p></article>
       <article class="check"><h3>GPS and weights</h3><p>Coordinates out of range or at exactly 0, 0; points shared by three or more interviews; missing or non-positive weights; Kish's effective sample size and design effect from weighting.</p></article>
       <article class="check"><h3>Completeness</h3><p>Columns at least 20% empty, empty columns, records more than half empty, empty records, columns with one value, rows with the wrong number of fields and dates in the future.</p></article>
     </div>
-    <p class="muted small">Columns for the ID, interviewer, times, weight and GPS are found from their names; you can change them in the report. The code is open: <a href="https://github.com/AderoVick/survey-data-check">read it, or run the tests</a>.</p>
+    <p class="muted small">Columns for the ID, interviewer, area, times, weight and GPS are found from their names; you can change them in the report. The interviewer rules were tested on simulated surveys with known problems: <a href="#research">see the research</a>. The code is open: <a href="https://github.com/AderoVick/survey-data-check">read it, or run the tests</a>.</p>
   </section>
+
+<!-- research:start -->
+  <section id="research" class="wrap section research" aria-labelledby="researchTitle">
+    <p class="kicker">Research · Working paper</p>
+    <h2 id="researchTitle">Do the interviewer checks flag the right people?</h2>
+    <p class="section-lede">The working paper <a href="paper.html"><em>Catching falsifiers without flagging honest interviewers? A known-truth test of the interviewer checks in a browser-based survey data checker</em></a> ran this tool's own engine on 57,000 simulated surveys whose truth was known: which interviewer made up interviews, and how much of each answer came from interviewers rather than areas. It led to the interviewer rules described above.</p>
+    <div class="check-grid">
+      <article class="check"><h3>29% → 96% caught</h3><p>An interviewer who made up a quarter of their 40 interviews, in a varied team of 12, was flagged in 29% of surveys by the first rules and 96% by the revised ones. The first rules compared median lengths, which stay above the cut-off until more than half the interviews are fake.</p></article>
+      <article class="check"><h3>Up to 58% → 8% false alarms</h3><p>In large teams of similar interviewers, fixed cut-offs flagged an honest interviewer by chance in up to 58% of surveys. A test sized to the team cut this to at most 8%. Where honest interviewers really differ, the revised rule flags more of them in small teams and at large workloads.</p></article>
+      <article class="check"><h3>59.7% → 0.1% spurious effects</h3><p>When regions held a tenth of the variance, 59.7% of questions with no interviewer effect were flagged as having one. Comparing interviewers only within areas brought this to 0.1%.</p></article>
+    </div>
+    <p class="research-links"><a class="btn" href="paper.html">Read the paper</a><a href="paper.pdf">PDF</a><a href="brief.html">Two-page brief</a><a href="CITATION.bib" download>Cite (BibTeX)</a><a href="https://github.com/AderoVick/survey-data-check#reproduce-the-study">Code and data</a></p>
+    <p class="muted small">All data in the study are synthetic. A flag is a reason for a back-check, not a finding. Working paper, 31 December 2026.</p>
+  </section>
+<!-- research:end -->
 
   <section id="audit" class="band audit" aria-labelledby="auditTitle">
     <div class="wrap audit-grid">

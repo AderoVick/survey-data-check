@@ -1,4 +1,5 @@
-# Only needed to rebuild the sample data and the reference values; the tool itself has no dependencies.
+# The tool itself has no dependencies. These rebuild the sample data and the reference values
+# (tools/), and summarise the simulation study (experiments/summarize.py).
 numpy>=2.0
 pandas>=2.2
 scipy>=1.13

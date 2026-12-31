@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use this software, its synthetic data or the findings, please cite it as below."
+title: "Survey Data Check: a free, in-browser data quality report for survey exports"
+abstract: "A data quality report for survey exports that runs entirely in the browser, with a known-truth simulation study of its interviewer checks: how often they catch an interviewer who makes up interviews, how often they flag honest interviewers, and how well its interviewer-effect check separates interviewers from areas."
+authors:
+  - family-names: Adero
+    given-names: Victor Odhiambo
+    orcid: "https://orcid.org/0009-0004-9707-9954"
+version: 2.0.0
+date-released: 2026-12-31
+repository-code: "https://github.com/AderoVick/survey-data-check"
+url: "https://aderovick.github.io/survey-data-check/"
+license: MIT
+preferred-citation:
+  type: report
+  license: CC-BY-4.0
+  title: "Catching falsifiers without flagging honest interviewers? A known-truth test of the interviewer checks in a browser-based survey data checker"
+  authors:
+    - family-names: Adero
+      given-names: Victor Odhiambo
+      orcid: "https://orcid.org/0009-0004-9707-9954"
+  year: 2026
+  url: "https://aderovick.github.io/survey-data-check/paper.html"
+  institution:
+    name: "AderoVick working papers"
+keywords:
+  - survey data quality
+  - interviewer falsification
+  - interviewer effects
+  - intraclass correlation
+  - paradata
+  - data validation
+  - simulation study

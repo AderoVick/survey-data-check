@@ -29,6 +29,8 @@ DATETIME = r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)?\s*(?:Z|[
 # The sample's column roles. The browser tests check that the engine detects these.
 ROLES = {"id": "submission_id", "enumerator": "enumerator", "start": "start_time", "end": "end_time",
          "weight": "weight", "lat": "latitude", "lon": "longitude"}
+# The area column groups the interviewer effects but stays an ordinary answer column for every other check.
+AREA = "region"
 
 
 def octile_skewness(values) -> float:
@@ -170,60 +172,92 @@ def main() -> None:
     ref["gps"] = {"invalid": int(invalid.sum()), "zero": int(zero.sum()), "clustered": int(clustered.sum()), "clusters": n_clusters}
 
     row_missing = missing[non_role].sum(axis=1)
+    quick = (minutes > 0) & (minutes < 0.5 * med)
 
     def summarise(index: pd.Index) -> dict:
         d = minutes[index]
         d = d[d > 0]
-        elig = int(eligible[index].sum())
-        gps = int(valid[index].sum())
         return {
             "n": int(len(index)),
             "medianMinutes": float(d.median()) if len(d) else float("nan"),
-            "durations": int(len(d)),
-            "straightRate": straight[index].sum() / elig if elig else float("nan"),
-            "straight": int(straight[index].sum()),
-            "missingRate": row_missing[index].sum() / (len(index) * len(non_role)),
-            "sharedGpsRate": clustered[index].sum() / gps if gps else float("nan"),
-            "sharedGps": int(clustered[index].sum()),
+            "quick": int(quick[index].sum()), "durations": int(len(d)),
+            "straight": int(straight[index].sum()), "eligible": int(eligible[index].sum()),
+            "missingCells": int(row_missing[index].sum()), "cells": int(len(index) * len(non_role)),
+            "sharedGps": int(clustered[index].sum()), "gpsPoints": int(valid[index].sum()),
         }
 
-    overall = summarise(raw.index)
-    ref["interviewers"] = {}
+    def ratio(a, b):
+        return a / b if b else float("nan")
+
+    # Each interviewer against the rest of the team: at least 3 cases, 15 points above the rest and twice
+    # as high, and a one-sided binomial test against the rest's rate with p < 0.05 / (number of interviewers).
+    checks = {"fast": ("quick", "durations"), "straightlining": ("straight", "eligible"),
+              "missing": ("missingCells", "cells"), "gps": ("sharedGps", "gpsPoints")}
     group_key = trimmed.loc[~missing["enumerator"], "enumerator"]
-    for name, index in group_key.groupby(group_key).groups.items():
-        s = summarise(pd.Index(index))
-        flags = []
-        if s["durations"] >= 5 and s["medianMinutes"] < 0.5 * overall["medianMinutes"]:
-            flags.append("fast")
-        if s["straight"] >= 3 and s["straightRate"] > max(3 * overall["straightRate"], overall["straightRate"] + 0.1):
-            flags.append("straightlining")
-        if s["missingRate"] > overall["missingRate"] + 0.1 and s["missingRate"] > 2 * overall["missingRate"]:
-            flags.append("missing")
-        if s["sharedGps"] >= 3 and s["sharedGpsRate"] > 0.2:
-            flags.append("gps")
-        ref["interviewers"][name] = {k: finite_or_none(s[k]) for k in ("n", "medianMinutes", "straightRate", "missingRate", "sharedGpsRate")}
-        ref["interviewers"][name]["n"] = s["n"]
-        ref["interviewers"][name]["flags"] = flags
+    people = {name: summarise(pd.Index(index)) for name, index in group_key.groupby(group_key).groups.items()}
+    totals = {c: (sum(s[x] for s in people.values()), sum(s[n] for s in people.values()),
+                  sum(1 for s in people.values() if s[n] > 0)) for c, (x, n) in checks.items()}
+    ref["interviewers"] = {}
+    for name, s in people.items():
+        flags, pvalues = [], {}
+        for check, (xk, nk) in checks.items():
+            x, n = s[xk], s[nk]
+            tx, tn, k = totals[check]
+            if not n or not tn - n:
+                continue
+            rate, rest = x / n, (tx - x) / (tn - n)
+            pvalue = float(stats.binom.sf(x - 1, n, rest)) if rest > 0 else float(x <= 0)
+            pvalues[check] = pvalue
+            if x >= 3 and rate >= rest + 0.15 and rate >= 2 * rest and pvalue < 0.05 / k:
+                flags.append(check)
+        ref["interviewers"][name] = {
+            "n": s["n"], "medianMinutes": finite_or_none(s["medianMinutes"]),
+            "quickRate": finite_or_none(ratio(s["quick"], s["durations"])),
+            "straightRate": finite_or_none(ratio(s["straight"], s["eligible"])),
+            "missingRate": finite_or_none(ratio(s["missingCells"], s["cells"])),
+            "sharedGpsRate": finite_or_none(ratio(s["sharedGps"], s["gpsPoints"])),
+            "flags": flags, "p": pvalues,
+        }
+
+    def one_way(frame: pd.DataFrame, by: list[str], within: list[str] | None = None):
+        """ANOVA intraclass correlation: groups `by`, compared within `within` (nested) if given."""
+        sizes = frame.groupby(by)["y"].size()
+        means = frame.groupby(by)["y"].transform("mean")
+        ssw = float(((frame["y"] - means) ** 2).sum())
+        if within:
+            area_mean = frame.groupby(within)["y"].transform("mean")
+            ssb = float(((means - area_mean) ** 2).sum())
+            area_n = frame.groupby(within)["y"].size()
+            per_area = sizes.groupby(level=within).apply(lambda s: float((s ** 2).sum()))
+            sum_sq = float((per_area / area_n).sum())
+            d1 = len(sizes) - len(area_n)
+        else:
+            ssb = float(((means - frame["y"].mean()) ** 2).sum())
+            sum_sq = float((sizes ** 2).sum()) / len(frame)
+            d1 = len(sizes) - 1
+        n_total = len(frame)
+        d2 = n_total - len(sizes)
+        if d1 < 1 or d2 < 1:
+            return None
+        msb, msw = ssb / d1, ssw / d2
+        if not msw > 0:
+            return None
+        n0 = (n_total - sum_sq) / d1
+        f = msb / msw
+        return {"rho": (msb - msw) / (msb + (n0 - 1) * msw), "F": f, "p": float(stats.f.sf(f, d1, d2)), "d1": d1, "d2": d2}
 
     ref["icc"] = {}
+    area = trimmed[AREA].str.lower().str.replace(r"\s+", " ", regex=True)
     for c in analysis:
-        frame = pd.DataFrame({"g": trimmed["enumerator"], "y": clean[c]})[~missing["enumerator"] & clean[c].notna()]
-        groups = frame.groupby("g")["y"]
-        sizes_g = groups.size()
-        k, N = len(sizes_g), int(sizes_g.sum())
-        if k < 2 or N <= k:
+        frame = pd.DataFrame({"g": trimmed["enumerator"], "a": area, "y": clean[c]})[~missing["enumerator"] & clean[c].notna()]
+        plain = one_way(frame, ["g"])
+        if plain is None:
             continue
-        means = groups.mean()
-        grand = frame["y"].mean()
-        ssb = float((sizes_g * (means - grand) ** 2).sum())
-        ssw = float(((frame["y"] - frame["g"].map(means)) ** 2).sum())
-        msb, msw = ssb / (k - 1), ssw / (N - k)
-        if not msw > 0:
-            continue
-        n0 = (N - float((sizes_g ** 2).sum()) / N) / (k - 1)
-        rho = (msb - msw) / (msb + (n0 - 1) * msw)
-        f = msb / msw
-        ref["icc"][c] = {"rho": rho, "F": f, "p": float(stats.f.sf(f, k - 1, N - k)), "k": k, "N": N}
+        entry = {"rho": plain["rho"], "F": plain["F"], "p": plain["p"], "k": int(frame["g"].nunique()), "N": int(len(frame))}
+        nested = one_way(frame[~missing.loc[frame.index, AREA]], ["a", "g"], within=["a"])
+        if nested is not None:
+            entry["adjusted"] = nested
+        ref["icc"][c] = entry
 
     battery_items = {c for items in batteries.values() for c in items}
     ref["outliers"] = {}
@@ -264,6 +298,8 @@ def main() -> None:
 
     grid = [(0.5, 1, 1), (1.0, 3, 10), (2.5, 5, 30), (3.2, 11, 595), (0.1, 20, 200), (25.0, 11, 595), (150.0, 11, 595)]
     ref["fSurvival"] = [[f, d1, d2, float(stats.f.sf(f, d1, d2))] for f, d1, d2 in grid]
+    tails = [(3, 20, 0.05), (1, 10, 0.3), (12, 40, 0.1), (40, 80, 0.2), (5, 5, 0.5), (0, 10, 0.2), (7, 600, 0.002)]
+    ref["binomialTail"] = [[x, n, q, float(stats.binom.sf(x - 1, n, q))] for x, n, q in tails]
     vector = [1.0, 2.0, 3.0, 10.0, 25.0, 4.5, 7.25]
     ref["quantiles"] = {"values": vector, "octile": octile_skewness(vector),
                         "q25": float(np.percentile(vector, 25)), "q90": float(np.percentile(vector, 90))}
@@ -280,6 +316,8 @@ def main() -> None:
     print("outliers:", {c: (v["scale"], v["count"]) for c, v in ref["outliers"].items()})
     print("flagged interviewers:", {k: v["flags"] for k, v in ref["interviewers"].items() if v["flags"]})
     print("icc top:", sorted(((round(v["rho"], 4), c) for c, v in ref["icc"].items()), reverse=True)[:4])
+    print("icc within areas top:", sorted(((round(v["adjusted"]["rho"], 4), round(v["adjusted"]["p"], 6), c)
+                                           for c, v in ref["icc"].items() if "adjusted" in v), reverse=True)[:10])
 
 
 if __name__ == "__main__":

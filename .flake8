@@ -1,0 +1,7 @@
+[flake8]
+max-line-length = 120
+exclude = .venv,.git,__pycache__,deposit
+per-file-ignores =
+    experiments/build_paper.py:E501
+    # long string literals: XML parts and reference values
+    tools/*.py:E501

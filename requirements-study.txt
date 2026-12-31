@@ -1,0 +1,5 @@
+# Figures, paper pages and the PDF's metadata (experiments/make_figures.py, build_site.py, build_pdf.py).
+-r requirements.txt
+matplotlib>=3.9
+Markdown>=3.6
+pypdf>=5.0

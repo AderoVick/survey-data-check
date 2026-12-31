@@ -2,7 +2,7 @@
 import { parseDelimited, buildTable, detectDelimiter } from '../assets/parse.js';
 import { readXlsx, isDateFormat, serialToIso } from '../assets/xlsx.js';
 import { analyze, toTime, toNumber } from '../assets/engine.js';
-import { quantileSorted, sortedCopy, octileSkewness, fSurvival } from '../assets/stats.js';
+import { quantileSorted, sortedCopy, octileSkewness, fSurvival, binomialTail } from '../assets/stats.js';
 import { pythonScript, flaggedCsv } from '../assets/cleaning.js';
 import { SAMPLE_CSV } from '../assets/sample-data.js';
 import { REFERENCE } from './reference.js';
@@ -48,6 +48,10 @@ function statsTests() {
     const got = fSurvival(f, d1, d2);
     check(`Stats: F upper tail (${f}; ${d1}, ${d2}) matches scipy`, close(got, p, 1e-8) || Math.abs(got - p) < 1e-14, `got ${got}, scipy ${p}`);
   }
+  for (const [x, n, p, tail] of REFERENCE.binomialTail) {
+    const got = binomialTail(x, n, p);
+    check(`Stats: binomial upper tail P(X ≥ ${x}; ${n}, ${p}) matches scipy`, close(got, tail, 1e-8) || Math.abs(got - tail) < 1e-14, `got ${got}, scipy ${tail}`);
+  }
   check('Excel: date formats recognised', isDateFormat(14) && isDateFormat(164, 'yyyy\\-mm\\-dd"T"hh:mm') && !isDateFormat(164, '#,##0.00') && !isDateFormat(0, 'General') && !isDateFormat(165, '0.0 "kg"'));
   check('Excel: serial dates converted', serialToIso(46083) === '2026-03-02' && serialToIso(46083.375) === '2026-03-02T09:00:00' && serialToIso(44621, true) === '2026-03-02');
 }
@@ -70,8 +74,8 @@ function engineTests() {
   const R = REFERENCE;
   const name = j => (j == null ? null : report.names[j]);
   check('Roles detected from column names', same(
-    { id: name(report.roles.id), enumerator: name(report.roles.enumerator), start: name(report.roles.start), end: name(report.roles.end), duration: name(report.roles.duration), weight: name(report.roles.weight), lat: name(report.roles.lat), lon: name(report.roles.lon) },
-    { id: 'submission_id', enumerator: 'enumerator', start: 'start_time', end: 'end_time', duration: null, weight: 'weight', lat: 'latitude', lon: 'longitude' }));
+    { id: name(report.roles.id), enumerator: name(report.roles.enumerator), area: name(report.roles.area), start: name(report.roles.start), end: name(report.roles.end), duration: name(report.roles.duration), weight: name(report.roles.weight), lat: name(report.roles.lat), lon: name(report.roles.lon) },
+    { id: 'submission_id', enumerator: 'enumerator', area: 'region', start: 'start_time', end: 'end_time', duration: null, weight: 'weight', lat: 'latitude', lon: 'longitude' }));
   check('Size matches', m.rows === R.rows && m.cols === R.cols);
   check('Column types match pandas', same(Object.fromEntries(report.profiles.map(p => [p.name, p.type])), R.types));
   for (const key of ['exactDuplicates', 'sameAnswers', 'reusedIds', 'reusedRows', 'missingIds', 'mostlyEmptyRows']) {
@@ -91,18 +95,26 @@ function engineTests() {
     const got = m.interviewers[g];
     if (!got) { ivBad.push(`${g} missing`); continue; }
     if (got.n !== ref.n || !same(got.flags, ref.flags)) ivBad.push(`${g}: n ${got.n}/${ref.n}, flags ${got.flags}/${ref.flags}`);
-    for (const k of ['medianMinutes', 'straightRate', 'missingRate', 'sharedGpsRate']) if (!close(got[k], ref[k])) ivBad.push(`${g} ${k}: ${got[k]} vs ${ref[k]}`);
+    for (const k of ['medianMinutes', 'quickRate', 'straightRate', 'missingRate', 'sharedGpsRate']) if (!close(got[k], ref[k])) ivBad.push(`${g} ${k}: ${got[k]} vs ${ref[k]}`);
+    if (!same(Object.keys(got.p).sort(), Object.keys(ref.p).sort())) ivBad.push(`${g} tests: ${Object.keys(got.p)} vs ${Object.keys(ref.p)}`);
+    for (const [c, pv] of Object.entries(ref.p)) if (!(close(got.p[c], pv, 1e-7) || Math.abs(got.p[c] - pv) < 1e-14)) ivBad.push(`${g} p(${c}): ${got.p[c]} vs ${pv}`);
   }
   check(`Interviewer table matches for ${Object.keys(R.interviewers).length} interviewers`, !ivBad.length && Object.keys(m.interviewers).length === Object.keys(R.interviewers).length, ivBad.join('\n'));
   const iccBad = [];
   for (const [c, ref] of Object.entries(R.icc)) {
     const got = m.icc[c];
     if (!got) { iccBad.push(`${c} missing`); continue; }
-    if (got.k !== ref.k || got.N !== ref.N || !close(got.rho, ref.rho) || !close(got.F, ref.F) || !(close(got.p, ref.p, 1e-7) || Math.abs(got.p - ref.p) < 1e-14)) {
+    const pClose = (a, b) => close(a, b, 1e-7) || Math.abs(a - b) < 1e-14;
+    if (got.k !== ref.k || got.N !== ref.N || !close(got.rho, ref.rho) || !close(got.F, ref.F) || !pClose(got.p, ref.p)) {
       iccBad.push(`${c}: ${JSON.stringify(got)} vs ${JSON.stringify(ref)}`);
     }
+    const a = got.adjusted;
+    const b = ref.adjusted;
+    if (!a || !b || a.d1 !== b.d1 || a.d2 !== b.d2 || !close(a.rho, b.rho) || !close(a.F, b.F) || !pClose(a.p, b.p)) {
+      iccBad.push(`${c} within areas: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`);
+    }
   }
-  check(`Interviewer ICC, F and p match scipy for ${Object.keys(R.icc).length} questions`, !iccBad.length && Object.keys(m.icc).length === Object.keys(R.icc).length, iccBad.join('\n'));
+  check(`Interviewer ICC, F and p, overall and within areas, match scipy for ${Object.keys(R.icc).length} questions`, !iccBad.length && Object.keys(m.icc).length === Object.keys(R.icc).length, iccBad.join('\n'));
   check('Unusual values match (scale, count and rows)', same(sortKeys(m.outliers), sortKeys(R.outliers)), `${JSON.stringify(m.outliers)}\nvs ${JSON.stringify(R.outliers)}`);
   return { table, report };
 }
@@ -134,6 +146,37 @@ function scaleTests() {
   check('Scale: a log-normal income column is still checked on the log scale', m.income?.scale === 'log', JSON.stringify(m.income));
 }
 
+// Interviewer effects within areas. Six regions with two interviewers each; answers differ
+// strongly between regions and not at all between interviewers of the same region.
+function areaData({ perRegion = 2, regionColumn = true } = {}) {
+  let seed = 20261231;
+  const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const normal = () => Math.sqrt(-2 * Math.log(rand() || 1e-12)) * Math.cos(2 * Math.PI * rand());
+  const rows = [regionColumn ? ['enumerator', 'district', 'score'] : ['enumerator', 'score']];
+  for (let r = 0; r < 6; r++) {
+    const shift = 10 * (r - 2.5);
+    for (let e = 0; e < perRegion; e++) {
+      for (let i = 0; i < 30; i++) {
+        const y = (50 + shift + 5 * normal()).toFixed(2);
+        rows.push(regionColumn ? [`E${r}${e}`, `D${r}`, y] : [`E${r}${e}`, y]);
+      }
+    }
+  }
+  return rows;
+}
+
+function areaTests() {
+  const run = opts => analyze(buildTable(areaData(opts), { format: 'CSV', delimiter: ',' }), { now: Date.UTC(2026, 11, 26) });
+  const nested = run();
+  const score = nested.icc.find(r => r.column === 'score');
+  check('Areas: district detected as the area column', nested.roles.area === 1 && nested.iccScope === 'area', JSON.stringify(nested.roles));
+  check('Areas: regional differences are not counted as an interviewer effect', score.rho > 0.5 && score.adjusted.rho < 0.05 && !nested.findings.some(f => f.id === 'icc'), JSON.stringify(score));
+  const own = run({ perRegion: 1 });
+  check('Areas: one interviewer per area cannot be separated from the area, and the report says so', own.iccScope === 'single' && own.icc[0].adjusted === null && own.findings.find(f => f.id === 'icc')?.body.includes('cannot be told apart'));
+  const none = run({ regionColumn: false });
+  check('Areas: without an area column the report warns about areas', none.iccScope === 'none' && none.findings.find(f => f.id === 'icc')?.body.includes('Choose an area column'));
+}
+
 function plantedTests({ table, report }) {
   const idCol = table.names.indexOf('submission_id');
   const idAt = row => table.cols[idCol][row - 2];
@@ -161,10 +204,10 @@ function plantedTests({ table, report }) {
   const copies = report.flagged.filter(f => f.check === 'Same answers, new ID').map(f => idAt(Number(f.note.match(/row (\d+)/)[1])));
   check(`Planted: forms submitted twice (${P.same_answers_new_id.length}) all found`, same(copies.slice().sort(), P.same_answers_new_id.slice().sort()), copies.join(', '));
   const fast = report.interviewers.rows.find(r => r.name === PLANTED.fast);
-  check(`Planted: ${PLANTED.fast} flagged for short interviews, straightlining and repeated GPS`, same(fast.flags, ['fast', 'straightlining', 'gps']), String(fast.flags));
+  check(`Planted: ${PLANTED.fast} flagged for quick interviews, straightlining and repeated GPS`, same(fast.flags, ['fast', 'straightlining', 'gps']), String(fast.flags));
   check('Planted: no other interviewer flagged', report.interviewers.rows.filter(r => r.flags.length).length === 1);
   const iccFinding = report.findings.find(f => f.id === 'icc');
-  check('Planted: interviewer effect on the q5 rating questions flagged', iccFinding && PLANTED.battery.every(c => iccFinding.table.rows.some(r => r[0] === c)));
+  check('Planted: interviewer effect on the q5 rating questions flagged, within regions', report.iccScope === 'area' && iccFinding && PLANTED.battery.every(c => iccFinding.table.rows.some(r => r[0] === c)));
 }
 
 function outputTests({ report }) {
@@ -185,6 +228,7 @@ async function main() {
     await xlsxTests();
     const ctx = engineTests();
     scaleTests();
+    areaTests();
     plantedTests(ctx);
     outputTests(ctx);
   } catch (error) {
@@ -199,6 +243,10 @@ async function main() {
   summary.textContent = failed ? `${failed} of ${results.length} tests failed` : `All ${results.length} tests passed`;
   summary.className = failed ? 'fail' : 'pass';
   document.title = `${failed ? 'FAIL' : 'PASS'} ${results.length - failed}/${results.length} · Survey Data Check tests`;
+  // experiments/run_tests.py opens this page with ?report and collects the results.
+  if (new URLSearchParams(location.search).has('report')) {
+    await fetch('/__done', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ok: !failed, passed: results.length - failed, total: results.length, results }) });
+  }
 }
 
 main();

@@ -1,0 +1,95 @@
+{
+  "metadata": {
+    "title": "Catching falsifiers without flagging honest interviewers? A known-truth test of the interviewer checks in a browser-based survey data checker",
+    "publication_date": "2026-12-31",
+    "resource_type": {
+      "id": "publication-preprint"
+    },
+    "creators": [
+      {
+        "person_or_org": {
+          "type": "personal",
+          "given_name": "Victor Odhiambo",
+          "family_name": "Adero",
+          "identifiers": [
+            {
+              "scheme": "orcid",
+              "identifier": "0009-0004-9707-9954"
+            }
+          ]
+        }
+      }
+    ],
+    "description": "Survey Data Check is a free, open-source tool that checks a survey export in the browser. Two of its checks concern interviewers. One compares each interviewer with the team, to find someone who makes up interviews. The other estimates how much of each question's variation lies between interviewers. Both used fixed rules whose error rates were unknown. I tested them on 57,000 simulated surveys in which the truth was known. Teams had 6, 12 or 24 interviewers with 10, 20, 40 or 80 interviews each. In some surveys one interviewer made up 10, 25, 50 or 100% of their interviews. In others, each question had a known interviewer effect, and regions could differ. With the published rule, an interviewer who made up a quarter of their interviews was flagged in 8% to 47% of surveys. Because it compared medians, the length check flagged at most 1.8% of those who made up fewer than half. In surveys without a falsifier, an honest interviewer was flagged in up to 58% of surveys in teams of similar interviewers, and up to 69% in teams whose honest interviewers differed. When regions differed, up to 81.4% of questions with no interviewer effect were flagged. I revised both checks. Each interviewer is now compared with the rest of the team, using a binomial test that allows for the number of interviewers and a minimum gap chosen on separate tuning surveys. Interviewer effects are estimated within areas when the file has an area column. On new surveys, the revised rule flagged the same falsifier in 36% to 100% of surveys. In teams of similar interviewers it flagged an honest interviewer in at most 8% of surveys. In varied teams it flagged them more often when the team was small or the workload large. Questions without an interviewer effect were flagged in at most 1.7% of cases. All data are synthetic.",
+    "rights": [
+      {
+        "id": "cc-by-4.0"
+      }
+    ],
+    "languages": [
+      {
+        "id": "eng"
+      }
+    ],
+    "subjects": [
+      {
+        "subject": "survey data quality"
+      },
+      {
+        "subject": "interviewer falsification"
+      },
+      {
+        "subject": "curbstoning"
+      },
+      {
+        "subject": "interviewer effects"
+      },
+      {
+        "subject": "intraclass correlation"
+      },
+      {
+        "subject": "paradata"
+      },
+      {
+        "subject": "data validation"
+      },
+      {
+        "subject": "multiple testing"
+      },
+      {
+        "subject": "simulation study"
+      }
+    ],
+    "version": "2.0.0",
+    "related_identifiers": [
+      {
+        "identifier": "https://github.com/AderoVick/survey-data-check",
+        "scheme": "url",
+        "relation_type": {
+          "id": "issupplementedby"
+        },
+        "resource_type": {
+          "id": "software"
+        }
+      },
+      {
+        "identifier": "https://aderovick.github.io/survey-data-check/paper.html",
+        "scheme": "url",
+        "relation_type": {
+          "id": "isidenticalto"
+        },
+        "resource_type": {
+          "id": "publication-preprint"
+        }
+      }
+    ],
+    "notes": "Includes the paper (PDF and HTML), a two-page brief, the source of the paper, the Survey Data Check tool and its tests, the simulation code, the saved simulation records and summaries, and the synthetic sample survey. All data are synthetic. Code: MIT licence. Paper, figures, data and results: CC BY 4.0."
+  },
+  "access": {
+    "record": "public",
+    "files": "public"
+  },
+  "files": {
+    "enabled": true
+  }
+}

@@ -1,0 +1,8 @@
+/* The brief prints on two A4 pages. */
+@page { size: A4; margin: 12mm 15mm 13mm; }
+body { font-size: 9.8pt; line-height: 1.45; }
+h2 { margin-top: .9rem; font-size: 12.5pt; }
+header.paper { padding: 0 0 .6rem; }
+.paper-figure img { max-height: 62mm; }
+ol.recs > li { margin-bottom: .25rem; }
+.tiles { margin: .8rem 0 .6rem; }
