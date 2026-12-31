@@ -9,7 +9,7 @@ date: "31 December 2026"
 
 **Victor Odhiambo Adero** · Independent researcher · ORCID [0009-0004-9707-9954](https://orcid.org/0009-0004-9707-9954)  
 Working paper · 31 December 2026 · Simulation study with known truth  
-[The tool](https://aderovick.github.io/survey-data-check/) · [Code and data](https://github.com/AderoVick/survey-data-check)
+DOI [10.5281/zenodo.25845049](https://doi.org/10.5281/zenodo.25845049) · [The tool](https://aderovick.github.io/survey-data-check/) · [Code and data](https://github.com/AderoVick/survey-data-check)
 
 ## Abstract
 

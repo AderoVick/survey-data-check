@@ -109,6 +109,12 @@ python experiments/build_deposit.py      # deposit/zenodo.json and the upload bu
 
 The saved records are in `results/`, so the summaries, figures and paper rebuild without re-running the simulation. Continuous integration checks that they do, and that the paper's claims still hold.
 
+## Cite the paper
+
+Adero, V. O. (2026). *Catching falsifiers without flagging honest interviewers? A known-truth test of the interviewer checks in a browser-based survey data checker*. Preprint, version 2.0.0. Zenodo. [https://doi.org/10.5281/zenodo.25845049](https://doi.org/10.5281/zenodo.25845049)
+
+[Download BibTeX](https://aderovick.github.io/survey-data-check/CITATION.bib) · [Paper and reproducibility files on Zenodo](https://zenodo.org/records/25845049)
+
 ## Layout
 
 ```

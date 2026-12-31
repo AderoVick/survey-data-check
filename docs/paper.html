@@ -16,6 +16,7 @@
   <meta property="og:image" content="https://aderovick.github.io/survey-data-check/figures/fig1_caught.png">
   <meta property="og:image:alt" content="How often the published and the revised interviewer rule flagged an interviewer who made up 10 to 100 percent of their interviews">
   <meta property="article:published_time" content="2026-12-31">
+  <meta name="citation_doi" content="10.5281/zenodo.25845049">
   <meta name="citation_title" content="Catching falsifiers without flagging honest interviewers? A known-truth test of the interviewer checks in a browser-based survey data checker">
   <meta name="citation_author" content="Adero, Victor Odhiambo">
   <meta name="citation_author_orcid" content="https://orcid.org/0009-0004-9707-9954">
@@ -49,7 +50,13 @@
     "contentUrl": "https://aderovick.github.io/survey-data-check/paper.pdf"
   },
   "isBasedOn": "https://github.com/AderoVick/survey-data-check",
-  "image": "https://aderovick.github.io/survey-data-check/figures/fig1_caught.png"
+  "image": "https://aderovick.github.io/survey-data-check/figures/fig1_caught.png",
+  "identifier": {
+    "@type": "PropertyValue",
+    "propertyID": "DOI",
+    "value": "10.5281/zenodo.25845049"
+  },
+  "sameAs": "https://doi.org/10.5281/zenodo.25845049"
 }
   </script>
   <link rel="alternate" type="application/pdf" href="paper.pdf" title="PDF version">
@@ -67,7 +74,7 @@
 <h1 id="catching-falsifiers-without-flagging-honest-interviewers-a-known-truth-test-of-the-interviewer-checks-in-a-browser-based-survey-data-checker">Catching falsifiers without flagging honest interviewers? A known-truth test of the interviewer checks in a browser-based survey data checker</h1>
 <p><strong>Victor Odhiambo Adero</strong> · Independent researcher · ORCID <a href="https://orcid.org/0009-0004-9707-9954">0009-0004-9707-9954</a><br />
 Working paper · 31 December 2026 · Simulation study with known truth<br />
-<a href="https://aderovick.github.io/survey-data-check/">The tool</a> · <a href="https://github.com/AderoVick/survey-data-check">Code and data</a></p>
+DOI <a href="https://doi.org/10.5281/zenodo.25845049">10.5281/zenodo.25845049</a> · <a href="https://aderovick.github.io/survey-data-check/">The tool</a> · <a href="https://github.com/AderoVick/survey-data-check">Code and data</a></p>
 <h2 id="abstract">Abstract</h2>
 <p>Survey Data Check is a free, open-source tool that checks survey exports in the browser. Two of its checks concern interviewers: an interviewer table that compares each interviewer with the team, meant to catch someone who makes up interviews, and an interviewer-effect check that estimates how much of each question's variation lies between interviewers. Both relied on fixed rules whose error rates nobody had measured. I measured them on 57,000 simulated surveys with a known truth, in teams of 6, 12 or 24 interviewers doing 10, 20, 40 or 80 interviews each. In some surveys one interviewer made up 10, 25, 50 or 100% of their interviews; in others each question carried a known interviewer effect, sometimes alongside real differences between regions. The published rule flagged an interviewer who made up a quarter of their interviews in only 8% to 47% of surveys, and because it compared medians, its length check caught at most 1.8% of those who made up fewer than half. Where nobody was cheating, it still flagged an honest interviewer in up to 58% of surveys when the team's interviewers were alike, and in up to 69% when they differed. Regional differences caused a separate problem: up to 81.4% of questions with no interviewer effect were flagged as having one. I revised both checks. Each interviewer is now compared with the rest of the team, using a binomial test that allows for the number of interviewers and a minimum gap chosen on separate tuning surveys, and interviewer effects are estimated within areas when the data allow that comparison. On fresh surveys, the revised rule caught the quarter-time falsifier in 36% to 100% of surveys and, in teams of similar interviewers, flagged an honest one in at most 8%. The gain has a cost in varied teams, where it flagged honest interviewers more often than before when the team was small or the workload large. Questions without an interviewer effect were flagged in at most 1.7% of cases. All data are synthetic.</p>
 <p><strong>Keywords</strong> · survey data quality, interviewer falsification, curbstoning, interviewer effects, intraclass correlation, paradata, data validation, multiple testing, simulation study</p>

@@ -5,6 +5,7 @@
   "websiteUrl": "https://aderovick.github.io/survey-data-check/",
   "appUrl": "https://aderovick.github.io/survey-data-check/?sample",
   "paperUrl": "https://aderovick.github.io/survey-data-check/paper.html",
+  "paperDoi": "10.5281/zenodo.25845049",
   "status": "Working paper",
   "featured": false,
   "topics": [
